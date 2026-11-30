@@ -43,11 +43,11 @@ Responsable de las operaciones cotidianas relacionadas con los productos y las v
 
 - Registro y gestión de productos.
 - Consulta y búsqueda de productos.
-- Actualización de existencias de stock.
+- Actualización y control de existencias.
 - Registro de ventas.
 - Descuento automático del stock al registrar una venta.
 - Alertas de stock bajo.
-- Consulta de información de productos y ventas.
+- Consulta del historial de ventas y de la información de productos.
 
 ## Tecnologías utilizadas
 
