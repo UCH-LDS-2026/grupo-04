@@ -52,20 +52,29 @@ Responsable de las operaciones cotidianas relacionadas con los productos y las v
 ## Tecnologías utilizadas
 
 - **Frontend:** HTML5, CSS3, Bootstrap 5 y JavaScript.
-- **Backend:** PHP 8.
-- **Base de datos:** MySQL / MariaDB.
-- **Acceso a datos:** PDO.
-- **Pruebas:** PHPUnit.
+- **Backend:** PHP 8.3.
+- **Base de datos:** MySQL.
+- **Acceso a datos:** PDO (PHP Data Objects).
+- **Servidor de desarrollo:** Servidor web integrado de PHP.
+- **Pruebas automatizadas:** PHPUnit 10.5.63.
 
+### Versiones y entorno de desarrollo
+
+El proyecto utiliza PHP 8.3 para el desarrollo del backend y MySQL para el almacenamiento de datos. La conexión con la base de datos se realiza mediante PDO.
+
+La interfaz de usuario utiliza HTML, CSS, Bootstrap y JavaScript. Para la ejecución local se utiliza el servidor integrado de PHP.
 ## Requisitos previos
 
-Para ejecutar el proyecto se necesita:
+Para instalar y ejecutar MendozaStock se requiere:
 
-- PHP 8 o superior.
-- MySQL o MariaDB.
+- PHP 8.3 o compatible.
+- MySQL.
+- Extensión PDO de PHP.
+- Extensión PDO MySQL habilitada.
 - Git.
-- Un navegador web.
-- XAMPP, WAMP u otro entorno que incluya PHP y MySQL.
+- Navegador web.
+
+Se recomienda utilizar un entorno local como XAMPP, que permite gestionar PHP y MySQL, o una instalación equivalente que disponga de los componentes necesarios.
 
 ## Instalación y ejecución
 
