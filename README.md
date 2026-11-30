@@ -58,7 +58,7 @@ Responsable de las operaciones cotidianas relacionadas con los productos y las v
 - **Servidor de desarrollo:** Servidor web integrado de PHP.
 - **Pruebas automatizadas:** PHPUnit 10.5.63.
 
-### Versiones y entorno de desarrollo
+## Versiones y entorno de desarrollo
 
 El proyecto utiliza PHP 8.3 para el desarrollo del backend y MySQL para el almacenamiento de datos. La conexión con la base de datos se realiza mediante PDO.
 
