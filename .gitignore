@@ -1,15 +1,5 @@
-Archivos de configuración local y credenciales
+node_modules/
 .env
-config.local.php
-
-Archivos ocultos del sistema operativo y editores de código
+database/*.sqlite
+coverage/
 .DS_Store
-Thumbs.db
-.vscode/
-.idea/
-
-Logs de errores del servidor local
-error_log
-*.log
-
-.phpunit.result.cache
