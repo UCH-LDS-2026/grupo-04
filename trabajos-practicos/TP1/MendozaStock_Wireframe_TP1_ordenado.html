@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MendozaStock - Wireframe TP1</title>
+
+    <style>
+        :root {
+            --ink: #182230;
+            --muted: #64748b;
+            --line: #dbe2ea;
+            --bg: #f4f6f9;
+            --panel: #ffffff;
+            --accent: #315c9b;
+            --soft: #eaf0f8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 28px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .brand {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .brand span {
+            color: var(--accent);
+        }
+
+        .tag,
+        .label,
+        .sub,
+        .note {
+            color: var(--muted);
+        }
+
+        .tag {
+            font-size: 12px;
+        }
+
+        .shell {
+            display: flex;
+            min-height: calc(100vh - 65px);
+        }
+
+        aside {
+            width: 220px;
+            padding: 22px 14px;
+            background: var(--panel);
+            border-right: 1px solid var(--line);
+        }
+
+        aside p {
+            padding: 0 10px;
+            color: var(--muted);
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        nav button {
+            display: block;
+            width: 100%;
+            margin: 3px 0;
+            padding: 12px 10px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--ink);
+            text-align: left;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        nav button.active,
+        nav button:hover {
+            background: var(--soft);
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        main {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px;
+        }
+
+        h1 {
+            margin: 0 0 7px;
+            font-size: 25px;
+        }
+
+        .sub {
+            margin: 0 0 24px;
+            font-size: 14px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .card,
+        .panel {
+            padding: 18px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--panel);
+        }
+
+        .metric {
+            margin-top: 10px;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .label {
+            font-size: 13px;
+        }
+
+        .panel {
+            margin-top: 18px;
+        }
+
+        .panel h2 {
+            margin: 0 0 16px;
+            font-size: 16px;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input,
+        select {
+            min-width: 170px;
+            padding: 10px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: white;
+        }
+
+        button.primary {
+            padding: 10px 14px;
+            border: 0;
+            border-radius: 6px;
+            background: var(--accent);
+            color: white;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th,
+        td {
+            padding: 12px 9px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+        }
+
+        th {
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 7px;
+            border-radius: 20px;
+            background: #fff3d6;
+            color: #8a5a00;
+            font-size: 11px;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .login-wrap {
+            max-width: 430px;
+            margin: 8vh auto;
+            padding: 32px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: white;
+        }
+
+        .login-wrap h1 {
+            margin-bottom: 8px;
+        }
+
+        .field {
+            display: block;
+            margin: 18px 0;
+        }
+
+        .field span {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 13px;
+        }
+
+        .field input {
+            width: 100%;
+        }
+
+        .note {
+            margin-top: 18px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 720px) {
+            .shell {
+                display: block;
+            }
+
+            aside {
+                width: 100%;
+                border-right: 0;
+                border-bottom: 1px solid var(--line);
+            }
+
+            nav {
+                display: flex;
+                flex-wrap: wrap;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            main {
+                padding: 18px;
+            }
+
+            header {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="brand"><span>Mendoza</span>Stock</div>
+        <div class="tag">Wireframe conceptual · TP1</div>
+    </header>
+
+    <div class="shell">
+        <aside>
+            <p>Menú de demostración</p>
+
+            <nav>
+                <button class="active" data-screen="dashboard">Panel principal</button>
+                <button data-screen="products">Productos</button>
+                <button data-screen="movements">Movimientos</button>
+                <button data-screen="login">Inicio de sesión</button>
+            </nav>
+        </aside>
+
+        <main>
+            <!-- Panel principal -->
+            <section id="dashboard" class="screen active">
+                <h1>Panel principal</h1>
+                <p class="sub">Resumen del inventario del comercio</p>
+
+                <div class="cards">
+                    <div class="card">
+                        <div class="label">Productos registrados</div>
+                        <div class="metric">128</div>
+                    </div>
+
+                    <div class="card">
+                        <div class="label">Unidades disponibles</div>
+                        <div class="metric">846</div>
+                    </div>
+
+                    <div class="card">
+                        <div class="label">Productos con stock bajo</div>
+                        <div class="metric">7</div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h2>Últimos movimientos</h2>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Tipo</th>
+                                <th>Cantidad</th>
+                                <th>Fecha</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Producto A</td>
+                                <td>Entrada</td>
+                                <td>+20</td>
+                                <td>03/12/2026</td>
+                            </tr>
+                            <tr>
+                                <td>Producto B</td>
+                                <td>Salida</td>
+                                <td>-5</td>
+                                <td>03/12/2026</td>
+                            </tr>
+                            <tr>
+                                <td>Producto C</td>
+                                <td>Entrada</td>
+                                <td>+12</td>
+                                <td>02/12/2026</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Productos -->
+            <section id="products" class="screen">
+                <h1>Productos</h1>
+                <p class="sub">Administración de productos del inventario</p>
+
+                <div class="panel">
+                    <div class="toolbar">
+                        <input type="text" placeholder="Buscar producto...">
+                        <button class="primary">+ Nuevo producto</button>
+                    </div>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Producto</th>
+                                <th>Categoría</th>
+                                <th>Stock</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>PR-001</td>
+                                <td>Producto A</td>
+                                <td>General</td>
+                                <td>35</td>
+                                <td>Disponible</td>
+                            </tr>
+                            <tr>
+                                <td>PR-002</td>
+                                <td>Producto B</td>
+                                <td>General</td>
+                                <td>4</td>
+                                <td><span class="status">Stock bajo</span></td>
+                            </tr>
+                            <tr>
+                                <td>PR-003</td>
+                                <td>Producto C</td>
+                                <td>General</td>
+                                <td>82</td>
+                                <td>Disponible</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p class="note">
+                        En la aplicación final, esta pantalla permitirá crear, consultar,
+                        modificar y eliminar productos mediante la API REST.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Movimientos -->
+            <section id="movements" class="screen">
+                <h1>Movimientos de stock</h1>
+                <p class="sub">Registro de entradas y salidas de productos</p>
+
+                <div class="panel">
+                    <div class="toolbar">
+                        <select>
+                            <option>Todos los movimientos</option>
+                            <option>Entradas</option>
+                            <option>Salidas</option>
+                        </select>
+                        <button class="primary">+ Registrar movimiento</button>
+                    </div>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Producto</th>
+                                <th>Movimiento</th>
+                                <th>Cantidad</th>
+                                <th>Usuario</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>03/12/2026</td>
+                                <td>Producto A</td>
+                                <td>Entrada</td>
+                                <td>20</td>
+                                <td>Empleado</td>
+                            </tr>
+                            <tr>
+                                <td>03/12/2026</td>
+                                <td>Producto B</td>
+                                <td>Salida</td>
+                                <td>5</td>
+                                <td>Administrador</td>
+                            </tr>
+                            <tr>
+                                <td>02/12/2026</td>
+                                <td>Producto C</td>
+                                <td>Entrada</td>
+                                <td>12</td>
+                                <td>Empleado</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Inicio de sesión -->
+            <section id="login" class="screen">
+                <div class="login-wrap">
+                    <h1>Iniciar sesión</h1>
+                    <p class="sub">Accedé al inventario de tu comercio</p>
+
+                    <label class="field">
+                        <span>Correo electrónico</span>
+                        <input type="email" placeholder="usuario@comercio.com">
+                    </label>
+
+                    <label class="field">
+                        <span>Contraseña</span>
+                        <input type="password" placeholder="••••••••">
+                    </label>
+
+                    <button class="primary" style="width: 100%;" onclick="showScreen('dashboard')">
+                        Ingresar (vista conceptual)
+                    </button>
+
+                    <p class="note">
+                        La autenticación real se implementará mediante la API REST.
+                        Esta pantalla es únicamente un prototipo visual.
+                    </p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach((screen) => {
+                screen.classList.toggle('active', screen.id === screenId);
+            });
+
+            document.querySelectorAll('nav button').forEach((button) => {
+                button.classList.toggle('active', button.dataset.screen === screenId);
+            });
+        }
+
+        document.querySelectorAll('nav button').forEach((button) => {
+            button.addEventListener('click', () => {
+                showScreen(button.dataset.screen);
+            });
+        });
+    </script>
+</body>
+</html>
