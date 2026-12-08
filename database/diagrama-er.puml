@@ -2,62 +2,98 @@
 @startuml diagrama-er
 title MendozaStock - Diagrama Entidad-Relación
 
-entity comercios {
-  * id : INT <<PK>>
-  --
-  nombre : VARCHAR(120)
-  creado_en : TIMESTAMP
+left to right direction
+skinparam linetype ortho
+skinparam entity {
+    BackgroundColor #F4F6F8
+    BorderColor #34495E
+    FontColor #1F2937
+}
+skinparam shadowing false
+
+entity "comercios" as comercios {
+    * id : INT <<PK>>
+    --
+    nombre : VARCHAR(120)
+    creado_en : TIMESTAMP
 }
 
-entity usuarios {
-  * id : INT <<PK>>
-  --
-  * comercio_id : INT <<FK>>
-  nombre : VARCHAR(120)
-  email : VARCHAR(150)
-  password : VARCHAR(255)
-  rol : ENUM
-  creado_en : TIMESTAMP
+entity "usuarios" as usuarios {
+    * id : INT <<PK>>
+    * comercio_id : INT <<FK>>
+    --
+    nombre : VARCHAR(120)
+    email : VARCHAR(150)
+    password : VARCHAR(255)
+    rol : ENUM
+    creado_en : TIMESTAMP
+    --
+    UK (comercio_id, email)
+    UK (comercio_id, id)
 }
 
-entity categorias {
-  * id : INT <<PK>>
-  --
-  * comercio_id : INT <<FK>>
-  nombre : VARCHAR(100)
+entity "categorias" as categorias {
+    * id : INT <<PK>>
+    * comercio_id : INT <<FK>>
+    --
+    nombre : VARCHAR(100)
+    --
+    UK (comercio_id, nombre)
+    UK (comercio_id, id)
 }
 
-entity productos {
-  * id : INT <<PK>>
-  --
-  * comercio_id : INT <<FK>>
-  categoria_id : INT <<FK>>
-  nombre : VARCHAR(150)
-  descripcion : TEXT
-  codigo : VARCHAR(80)
-  precio : DECIMAL(12,2)
-  stock : INT
-  stock_minimo : INT
+entity "productos" as productos {
+    * id : INT <<PK>>
+    * comercio_id : INT <<FK>>
+    categoria_id : INT <<FK>>
+    --
+    nombre : VARCHAR(150)
+    descripcion : TEXT
+    codigo : VARCHAR(80)
+    precio : DECIMAL(12,2)
+    stock : INT
+    stock_minimo : INT
+    creado_en : TIMESTAMP
+    --
+    UK (comercio_id, codigo)
+    UK (comercio_id, id)
+    CHECK (precio >= 0)
+    CHECK (stock >= 0)
+    CHECK (stock_minimo >= 0)
 }
 
-entity movimientos_stock {
-  * id : INT <<PK>>
-  --
-  * comercio_id : INT <<FK>>
-  * producto_id : INT <<FK>>
-  * usuario_id : INT <<FK>>
-  tipo : ENUM
-  cantidad : INT
-  observacion : VARCHAR(255)
-  creado_en : TIMESTAMP
+entity "movimientos_stock" as movimientos_stock {
+    * id : INT <<PK>>
+    * comercio_id : INT <<FK>>
+    * producto_id : INT <<FK>>
+    * usuario_id : INT <<FK>>
+    --
+    tipo : ENUM
+    cantidad : INT
+    observacion : VARCHAR(255)
+    creado_en : TIMESTAMP
+    --
+    CHECK (cantidad > 0)
 }
 
-comercios ||--o{ usuarios
-comercios ||--o{ categorias
-comercios ||--o{ productos
-comercios ||--o{ movimientos_stock
-categorias |o--o{ productos
-productos ||--o{ movimientos_stock
-usuarios ||--o{ movimientos_stock
+comercios ||--o{ usuarios : tiene
+comercios ||--o{ categorias : administra
+comercios ||--o{ productos : posee
+comercios ||--o{ movimientos_stock : registra
+
+categorias |o--o{ productos : clasifica
+
+productos ||--o{ movimientos_stock : registra
+usuarios ||--o{ movimientos_stock : realiza
+
+note bottom of productos
+  categoria_id es opcional.
+  codigo es único por comercio.
+end note
+
+note bottom of movimientos_stock
+  Cada movimiento pertenece al mismo
+  comercio que su producto y usuario.
+end note
 
 @enduml
