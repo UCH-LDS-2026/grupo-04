@@ -222,7 +222,7 @@ Ejemplos:
 
 - **TP1:** completado.
 - **TP2:** completado.
-- **TP3:** en desarrollo.
+- **TP3:** diseño técnico y arquitectura completados.
 - **TP4:** pendiente.
 - **TP5:** pendiente.
 
