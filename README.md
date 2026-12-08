@@ -197,14 +197,38 @@ El diagrama entidad-relación se encuentra en `database/diagrama-er.puml` y su v
 
 ## Estrategia de ramas
 
-Se utiliza GitHub Flow:
+Se utiliza GitHub Flow para organizar el desarrollo y mantener estable la rama principal.
 
-- `main`: rama principal y estable.
-- `feature/nombre-descriptivo`: nuevas funcionalidades.
-- `fix/nombre-descriptivo`: correcciones.
-- `docs/nombre-descriptivo`: documentación.
+### Ramas principales
 
-Los cambios se integran mediante Pull Requests.
+- `main`: rama principal y estable del proyecto.
+- `feature/nombre-descriptivo`: desarrollo de nuevas funcionalidades.
+- `fix/nombre-descriptivo`: corrección de errores.
+- `docs/nombre-descriptivo`: modificaciones de documentación.
+
+### Desarrollo por funcionalidades
+
+Cada funcionalidad se desarrolla en una rama independiente. Para MendozaStock se prevén las siguientes ramas:
+
+- `feature/productos-crud`: gestión de productos.
+- `feature/categorias-crud`: gestión de categorías.
+- `feature/autenticacion`: autenticación y autorización.
+- `feature/control-stock`: control de existencias.
+- `feature/movimientos-inventario`: registro de movimientos de stock.
+- `feature/multicomercio`: separación de datos por comercio.
+
+Estas ramas se crearán a medida que se implemente cada funcionalidad.
+
+### Integración de cambios
+
+1. Crear una rama a partir de `main`.
+2. Desarrollar y probar los cambios en esa rama.
+3. Realizar commits descriptivos.
+4. Publicar la rama en GitHub.
+5. Crear un Pull Request hacia `main`.
+6. Revisar y aprobar el Pull Request antes de integrar los cambios.
+
+No se realizan modificaciones directamente sobre `main`.
 
 ## Convención de commits
 
