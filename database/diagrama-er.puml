@@ -1,0 +1,63 @@
+
+@startuml
+title MendozaStock - Diagrama Entidad-Relación
+
+entity comercios {
+  * id : INT <<PK>>
+  --
+  nombre : VARCHAR(120)
+  creado_en : TIMESTAMP
+}
+
+entity usuarios {
+  * id : INT <<PK>>
+  --
+  * comercio_id : INT <<FK>>
+  nombre : VARCHAR(120)
+  email : VARCHAR(150)
+  password : VARCHAR(255)
+  rol : ENUM
+  creado_en : TIMESTAMP
+}
+
+entity categorias {
+  * id : INT <<PK>>
+  --
+  * comercio_id : INT <<FK>>
+  nombre : VARCHAR(100)
+}
+
+entity productos {
+  * id : INT <<PK>>
+  --
+  * comercio_id : INT <<FK>>
+  categoria_id : INT <<FK>>
+  nombre : VARCHAR(150)
+  descripcion : TEXT
+  codigo : VARCHAR(80)
+  precio : DECIMAL(12,2)
+  stock : INT
+  stock_minimo : INT
+}
+
+entity movimientos_stock {
+  * id : INT <<PK>>
+  --
+  * comercio_id : INT <<FK>>
+  * producto_id : INT <<FK>>
+  * usuario_id : INT <<FK>>
+  tipo : ENUM
+  cantidad : INT
+  observacion : VARCHAR(255)
+  creado_en : TIMESTAMP
+}
+
+comercios ||--o{ usuarios
+comercios ||--o{ categorias
+comercios ||--o{ productos
+comercios ||--o{ movimientos_stock
+categorias |o--o{ productos
+productos ||--o{ movimientos_stock
+usuarios ||--o{ movimientos_stock
+
+@enduml
