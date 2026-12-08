@@ -1,0 +1,35 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Administrador del comercio" as Admin
+actor "Operador del comercio" as Operador
+actor "Sistema cliente externo" as Cliente
+
+rectangle "MendozaStock" {
+    usecase "Iniciar sesión" as UC1
+    usecase "Gestionar productos" as UC2
+    usecase "Gestionar categorías" as UC3
+    usecase "Consultar stock" as UC4
+    usecase "Registrar entrada de stock" as UC5
+    usecase "Registrar salida de stock" as UC6
+    usecase "Consultar movimientos" as UC7
+}
+
+Admin -- UC1
+Admin -- UC2
+Admin -- UC3
+Admin -- UC4
+Admin -- UC5
+Admin -- UC6
+Admin -- UC7
+
+Operador -- UC1
+Operador -- UC4
+Operador -- UC5
+Operador -- UC6
+Operador -- UC7
+
+
+
+@enduml

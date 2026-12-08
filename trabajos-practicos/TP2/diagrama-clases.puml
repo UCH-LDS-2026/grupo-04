@@ -1,0 +1,55 @@
+@startuml
+top to bottom direction
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+
+class Comercio {
+  - id: Integer
+  - nombre: String
+  - razonSocial: String
+  - activo: Boolean
+}
+
+class Usuario {
+  - id: Integer
+  - nombre: String
+  - email: String
+  - passwordHash: String
+  - rol: String
+  - activo: Boolean
+}
+
+class Categoria {
+  - id: Integer
+  - nombre: String
+  - descripcion: String
+}
+
+class Producto {
+  - id: Integer
+  - nombre: String
+  - descripcion: String
+  - precio: Decimal
+  - stock: Integer
+  - stockMinimo: Integer
+  - activo: Boolean
+}
+
+class MovimientoStock {
+  - id: Integer
+  - tipo: String
+  - cantidad: Integer
+  - fecha: DateTime
+  - observacion: String
+}
+
+Comercio "1" -- "0..*" Usuario : tiene
+Comercio "1" -- "0..*" Categoria : administra
+Comercio "1" -- "0..*" Producto : posee
+Comercio "1" -- "0..*" MovimientoStock : registra
+
+Categoria "1" -- "0..*" Producto : clasifica
+Producto "1" -- "0..*" MovimientoStock : registra
+Usuario "1" -- "0..*" MovimientoStock : realiza
+
+@enduml
