@@ -1,7 +1,4 @@
-
-@startuml
-title MendozaStock - Diagrama de Clases
-
+﻿@startuml
 top to bottom direction
 skinparam linetype ortho
 skinparam classAttributeIconSize 0
@@ -9,47 +6,41 @@ skinparam classAttributeIconSize 0
 class Comercio {
   - id: Integer
   - nombre: String
-  - creado_en: Timestamp
+  - razonSocial: String
+  - activo: Boolean
 }
 
 class Usuario {
   - id: Integer
-  - comercio_id: Integer
   - nombre: String
   - email: String
-  - password: String
+  - passwordHash: String
   - rol: String
-  - creado_en: Timestamp
+  - activo: Boolean
 }
 
 class Categoria {
   - id: Integer
-  - comercio_id: Integer
   - nombre: String
+  - descripcion: String
 }
 
 class Producto {
   - id: Integer
-  - comercio_id: Integer
-  - categoria_id: Integer
   - nombre: String
-  - descripcion: Text
-  - codigo: String
+  - descripcion: String
   - precio: Decimal
   - stock: Integer
-  - stock_minimo: Integer
-  - creado_en: Timestamp
+  - stockMinimo: Integer
+  - activo: Boolean
 }
 
 class MovimientoStock {
   - id: Integer
-  - comercio_id: Integer
-  - producto_id: Integer
-  - usuario_id: Integer
   - tipo: String
   - cantidad: Integer
+  - fecha: DateTime
   - observacion: String
-  - creado_en: Timestamp
 }
 
 Comercio "1" -- "0..*" Usuario : tiene
@@ -57,7 +48,7 @@ Comercio "1" -- "0..*" Categoria : administra
 Comercio "1" -- "0..*" Producto : posee
 Comercio "1" -- "0..*" MovimientoStock : registra
 
-Categoria "0..1" -- "0..*" Producto : clasifica
+Categoria "1" -- "0..*" Producto : clasifica
 Producto "1" -- "0..*" MovimientoStock : registra
 Usuario "1" -- "0..*" MovimientoStock : realiza
 
