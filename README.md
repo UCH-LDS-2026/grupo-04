@@ -164,6 +164,10 @@ grupo-04/
 │   ├── TP1/
 │   ├── TP2/
 │   └── TP3/
+│       ├── diagrama-clases.puml
+│       ├── descripcion-diagrama-clases.md
+│       └── diagramas/
+│           └── diagrama-clases.png
 ├── .env.example
 ├── .gitignore
 ├── package.json
