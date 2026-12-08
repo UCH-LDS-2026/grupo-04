@@ -1,5 +1,5 @@
 
-@startuml
+@startuml diagrama-er
 title MendozaStock - Diagrama Entidad-Relación
 
 entity comercios {
