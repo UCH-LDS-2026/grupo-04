@@ -1,88 +1,155 @@
-
 # Arquitectura de MendozaStock
 
 ## 1. Descripción general
 
-MendozaStock es una API REST desarrollada para gestionar inventarios de distintos comercios. Permite administrar productos, categorías, existencias y movimientos de stock, manteniendo separados los datos de cada comercio.
+MendozaStock es un proyecto de API REST desarrollado con Node.js y Express, orientado a la gestión de inventarios de distintos comercios.
 
-El proyecto contempla una arquitectura cliente-servidor, preparada para integrar una aplicación web cliente en futuras etapas.
+Su objetivo es ofrecer una solución flexible y reutilizable para administrar productos, categorías, existencias y movimientos de stock, manteniendo separada la información de cada comercio.
 
-## 2. Arquitectura del sistema
+El proyecto contempla una arquitectura cliente-servidor y una futura evolución hacia microservicios. Actualmente se encuentra implementada una primera versión del backend, la conexión con MySQL y un módulo independiente para calcular operaciones de stock.
 
-El sistema se organiza en tres componentes principales:
+## 2. Arquitectura actual del sistema
 
-- **Frontend (previsto):** interfaz web que se desarrollará con HTML, CSS y JavaScript para interactuar con la API. Actualmente no se encuentra implementada.
-- **Backend:** API REST desarrollada con Node.js y Express. Gestiona las solicitudes HTTP, las validaciones y la lógica de negocio.
-- **Base de datos:** MySQL, administrada mediante la biblioteca mysql2 para almacenar y consultar la información.
+La versión actual se compone de los siguientes elementos:
 
-También se contemplan las siguientes tecnologías:
+- **Backend:** API desarrollada con Node.js y Express 5, encargada de recibir solicitudes HTTP y devolver respuestas.
+- **Base de datos:** MySQL o MariaDB, utilizada para almacenar la información del sistema.
+- **Conexión a datos:** biblioteca mysql2, mediante un pool de conexiones.
+- **Servicio de stock:** módulo JavaScript independiente que contiene las reglas para calcular entradas, salidas y ajustes de existencias.
 
-- **Autenticación:** JWT.
-- **Contraseñas:** bcrypt.
-- **Variables de entorno:** dotenv.
+La aplicación web cliente todavía no está implementada.
 
 ## 3. Organización del backend
 
-El backend se organiza mediante módulos con responsabilidades diferenciadas:
+La estructura actual del código es la siguiente:
 
-- `src/config/`: configuración y conexión a la base de datos.
-- `src/controllers/`: recepción y respuesta de solicitudes HTTP.
-- `src/middleware/`: autenticación y validaciones.
-- `src/routes/`: definición de endpoints.
-- `src/services/`: lógica de negocio.
-- `src/app.js`: configuración de Express.
-- `src/server.js`: inicio del servidor.
+```text
+src/
+├── config/
+│   ├── database.js
+│   └── probar-db.js
+├── services/
+│   └── stockService.js
+├── app.js
+└── server.js
 
-Esta organización permite separar responsabilidades y facilita el mantenimiento y la ampliación del sistema.
+tests/
+└── stockService.test.js
+```
 
-## 4. Base de datos
+Responsabilidades de los módulos:
 
-La base de datos se denomina `mendozastock` y contiene cinco entidades principales:
+- `src/config/database.js`: configura el pool de conexiones con MySQL.
+- `src/config/probar-db.js`: permite realizar una prueba de conexión con la base de datos.
+- `src/services/stockService.js`: contiene la lógica para calcular operaciones de entrada, salida y ajuste de stock.
+- `src/app.js`: configura la aplicación Express y sus endpoints.
+- `src/server.js`: inicia el servidor HTTP.
+- `tests/stockService.test.js`: contiene las pruebas unitarias del servicio de stock.
+
+Actualmente no existen módulos independientes de controladores, middleware o rutas. La separación en esas capas podrá incorporarse a medida que crezca la API.
+
+## 4. Endpoints implementados
+
+La versión actual dispone de los siguientes endpoints:
+
+| Método | Endpoint | Función |
+|---|---|---|
+| GET | `/` | Devuelve un mensaje de bienvenida y el estado de la API. |
+| GET | `/api/estado` | Verifica el estado de la API y la conexión con MySQL mediante una consulta de prueba. |
+
+Todavía no están implementados los endpoints para realizar operaciones CRUD sobre productos, categorías, usuarios o movimientos de stock.
+
+## 5. Base de datos
+
+La base de datos se denomina `mendozastock` y su estructura se encuentra definida en `database/schema.sql`.
+
+El esquema contempla cinco tablas principales:
 
 - **Comercios:** registra los comercios que utilizan el sistema.
-- **Usuarios:** almacena los usuarios y sus roles.
-- **Categorías:** organiza los productos.
-- **Productos:** almacena la información y las existencias.
-- **Movimientos de stock:** registra las operaciones de inventario.
+- **Usuarios:** almacena los usuarios asociados a los comercios y sus roles.
+- **Categorías:** permite organizar los productos.
+- **Productos:** almacena la información de los artículos y sus existencias.
+- **Movimientos de stock:** contempla el registro de operaciones de inventario.
 
-Las relaciones utilizan claves primarias y foráneas. El campo `comercio_id` permite asociar los registros a un comercio y mantener la separación de información entre negocios.
+Las relaciones se definen mediante claves primarias y foráneas. El campo `comercio_id` permite asociar los registros con cada comercio.
 
-El esquema se encuentra definido en `database/schema.sql`.
+La existencia de estas tablas en el esquema no implica que todas las operaciones de gestión estén disponibles en la API actual.
 
-## 5. Flujo de funcionamiento previsto
+## 6. Lógica de negocio y pruebas
 
-El flujo general de comunicación será:
+El módulo `src/services/stockService.js` contiene la lógica para calcular operaciones de stock.
 
-1. El usuario interactúa con la aplicación web cliente.
-2. El frontend envía una solicitud HTTP a la API REST.
-3. Express recibe la solicitud y la deriva a la ruta correspondiente.
-4. El controlador procesa la solicitud y utiliza los servicios cuando corresponda.
-5. Los servicios ejecutan la lógica de negocio y acceden a MySQL mediante mysql2.
-6. La API devuelve una respuesta en formato JSON al cliente.
+Se contemplan tres tipos de operación:
 
-Actualmente se encuentran implementados el servidor Express inicial y la conexión con MySQL. El flujo completo se desarrollará progresivamente.
+- **Entrada:** incrementa las existencias.
+- **Salida:** disminuye las existencias.
+- **Ajuste:** permite establecer una cantidad de stock determinada.
 
-## 6. Seguridad
+El servicio cuenta con siete pruebas unitarias implementadas mediante Jest.
 
-El diseño contempla:
+El reporte de cobertura registra un 100 % para el módulo `stockService.js`. Este porcentaje corresponde exclusivamente a dicho módulo y no representa la cobertura total de la API.
 
-- Autenticación mediante JWT.
-- Almacenamiento seguro de contraseñas mediante bcrypt.
+Los archivos de pruebas se encuentran en `tests/` y el reporte generado está disponible en `docs/coverage/`.
+
+## 7. Seguridad
+
+El proyecto contempla incorporar mecanismos de seguridad para proteger el acceso y la información de los comercios.
+
+Entre las tecnologías previstas se encuentran:
+
+- **JWT (JSON Web Token):** previsto para implementar autenticación y autorización.
+- **bcrypt:** dependencia prevista para el almacenamiento seguro de contraseñas.
+- **dotenv:** utilizado para administrar variables de entorno y datos de configuración.
+
+Aunque las dependencias de JWT y bcrypt están instaladas, la autenticación y autorización todavía no están implementadas en la API.
+
+La configuración de conexión a la base de datos se realiza mediante variables de entorno definidas en `.env`, tomando como referencia `.env.example`.
+
+## 8. Flujo de funcionamiento actual
+
+El funcionamiento disponible actualmente puede resumirse de la siguiente manera:
+
+1. El servidor se inicia mediante `src/server.js`.
+2. La aplicación Express configurada en `src/app.js` recibe las solicitudes HTTP.
+3. El endpoint `/` devuelve la respuesta de bienvenida.
+4. El endpoint `/api/estado` realiza una consulta de verificación a MySQL.
+5. La API devuelve la respuesta correspondiente al cliente.
+
+Por otro lado, el servicio de stock puede probarse de forma independiente mediante las pruebas unitarias.
+
+## 9. Evolución prevista de la arquitectura
+
+A medida que avance el desarrollo, se contempla incorporar:
+
+- Controladores para separar la recepción de solicitudes HTTP de la lógica de negocio.
+- Rutas específicas para cada recurso de la API.
+- Middleware para autenticación, autorización y validaciones.
+- Operaciones CRUD para productos, categorías, usuarios y comercios.
+- Registro y consulta de movimientos de stock.
 - Separación de información por comercio.
-- Configuración de datos sensibles mediante variables de entorno.
+- Una interfaz web cliente para interactuar con la API.
 
-Estos mecanismos se integrarán progresivamente durante la implementación.
+Además, el TP5 propone una evolución hacia una arquitectura de microservicios, organizada en tres áreas principales:
 
-## 7. Tecnologías
+1. **Comercios y Usuarios.**
+2. **Catálogo.**
+3. **Inventario.**
 
-- Node.js
-- Express
-- JavaScript
-- MySQL
-- mysql2
-- JWT
-- bcrypt
-- dotenv
-- Jest
-- Supertest
-- HTML, CSS y JavaScript (frontend previsto)
+Esta propuesta contempla bases de datos independientes para los servicios y un API Gateway como punto de entrada. Se trata de un diseño documentado, todavía no implementado.
+
+## 10. Tecnologías utilizadas
+
+| Tecnología | Aplicación |
+|---|---|
+| Node.js 22 | Entorno de ejecución. |
+| Express 5 | Desarrollo de la API REST. |
+| JavaScript | Lenguaje de programación. |
+| MySQL / MariaDB | Sistema de gestión de bases de datos. |
+| mysql2 | Conexión con la base de datos. |
+| dotenv | Gestión de variables de entorno. |
+| Jest | Pruebas unitarias. |
+| Supertest | Dependencia disponible para pruebas HTTP. |
+| bcrypt | Dependencia prevista para contraseñas. |
+| jsonwebtoken | Dependencia prevista para autenticación. |
+
+La interfaz web y la arquitectura de microservicios forman parte de la evolución prevista del proyecto, no de la implementación actual.

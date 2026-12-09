@@ -1,4 +1,5 @@
-﻿# Descripción del Diagrama de Clases – MendozaStock
+﻿
+# Descripción del Diagrama de Clases – MendozaStock
 
 El diagrama de clases representa la estructura principal del dominio de MendozaStock y las relaciones entre sus entidades.
 
@@ -8,11 +9,11 @@ Representa a cada comercio que utiliza el sistema. Permite mantener separados lo
 
 ## 2. Usuario
 
-Representa las cuentas que acceden al sistema. Cada usuario pertenece a un comercio y cuenta con un rol que determina sus permisos. También almacena su nombre, correo electrónico, contraseña y fecha de creación.
+Representa las cuentas que acceden al sistema. Cada usuario pertenece a un comercio y cuenta con un rol que determina sus permisos. Los roles disponibles son administrador y operador. También almacena su nombre, correo electrónico, contraseña y fecha de creación.
 
 ## 3. Categoría
 
-Representa las categorías utilizadas para clasificar los productos de cada comercio. Cada categoría pertenece a un comercio.
+Representa las categorías utilizadas para clasificar los productos de cada comercio. Cada categoría pertenece a un comercio y puede estar asociada a varios productos.
 
 ## 4. Producto
 
@@ -36,4 +37,6 @@ Representa los movimientos de entrada, salida y ajuste de productos. Registra el
 
 El diseño contempla la separación de información por comercio, evitando que los usuarios accedan a los datos de otros negocios.
 
-Las multiplicidades representan las cantidades de objetos que pueden relacionarse entre las distintas clases.
+Las relaciones entre movimientos, productos y usuarios utilizan la identificación del comercio para garantizar que los registros relacionados pertenezcan al mismo negocio.
+
+Los tipos de movimiento disponibles son entrada, salida y ajuste. Las multiplicidades representan las cantidades de objetos que pueden relacionarse entre las distintas clases.

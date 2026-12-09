@@ -4,11 +4,11 @@ API REST reutilizable para la gestión de inventarios de distintos comercios.
 
 ## Descripción
 
-MendozaStock es una API REST que permite integrar funcionalidades de gestión de inventario en aplicaciones y sistemas de diferentes comercios.
+MendozaStock es un proyecto de API REST desarrollado con Node.js y Express, orientado a la gestión de inventarios de diferentes comercios.
 
-Cada comercio administra sus productos, categorías y movimientos de stock, manteniendo sus datos separados de los demás.
+Su objetivo es ofrecer una solución flexible y reutilizable para administrar productos, categorías, existencias y movimientos de stock, manteniendo separada la información de cada comercio.
 
-El proyecto también contará con una aplicación web cliente para demostrar el funcionamiento de la API.
+El proyecto contempla una futura aplicación web cliente para demostrar el funcionamiento de la API.
 
 ## Problema
 
@@ -18,26 +18,50 @@ Los comercios necesitan controlar sus productos, existencias y movimientos de in
 
 Desarrollar una API REST sencilla, flexible y reutilizable para administrar inventarios y facilitar su integración con diferentes sistemas comerciales.
 
-## Funcionalidades previstas
+## Funcionalidades
 
-- Gestión de productos.
-- Gestión de categorías.
-- Consulta y control de existencias.
-- Registro de entradas y salidas de stock.
-- Autenticación y autorización.
-- Separación de datos por comercio.
+### Implementadas actualmente
+
+- Servidor HTTP desarrollado con Node.js y Express.
+- Endpoint de bienvenida.
+- Endpoint de comprobación del estado de la API y conexión con MySQL.
+- Configuración de un pool de conexiones a MySQL.
+- Esquema de base de datos con cinco tablas.
+- Módulo independiente para calcular entradas, salidas y ajustes de stock.
+- Siete pruebas unitarias sobre la lógica de cálculo de stock.
+
+### Pendientes de implementación
+
+- Gestión CRUD de productos.
+- Gestión CRUD de categorías.
+- Consulta y control de existencias mediante la API.
+- Registro y consulta de movimientos de stock.
+- Autenticación y autorización mediante JWT.
+- Gestión funcional de usuarios y comercios.
+- Interfaz web de demostración.
 
 ## Stack tecnológico
 
-- **Backend:** Node.js y Express.
+### Backend y base de datos
+
+- **Entorno de ejecución:** Node.js 22.
+- **Framework:** Express 5.
 - **Lenguaje:** JavaScript.
-- **Base de datos:** MySQL.
+- **Base de datos:** MySQL / MariaDB.
 - **Conexión a MySQL:** mysql2.
-- **Autenticación:** JWT.
-- **Contraseñas:** bcrypt.
 - **Variables de entorno:** dotenv.
-- **Pruebas:** Jest y Supertest.
-- **Frontend de demostración:** HTML, CSS y JavaScript.
+
+### Seguridad prevista
+
+- **Autenticación y autorización:** jsonwebtoken (dependencia instalada, implementación pendiente).
+- **Contraseñas:** bcrypt (dependencia instalada, implementación pendiente).
+
+### Desarrollo y pruebas
+
+- **Pruebas unitarias:** Jest.
+- **Pruebas HTTP:** Supertest (dependencia instalada, uso funcional pendiente).
+- **Control de versiones:** Git y GitHub.
+- **Diagramas:** PlantUML.
 
 ## Requisitos del entorno
 
@@ -94,6 +118,7 @@ Para inicializar la base de datos:
 2. Abrir phpMyAdmin.
 3. Importar o ejecutar el archivo `database/schema.sql`.
 4. Verificar que se hayan creado las cinco tablas:
+
    - comercios
    - usuarios
    - categorias
@@ -131,16 +156,21 @@ La segunda ruta permite comprobar el estado de conexión con MySQL.
 
 | Comando | Descripción |
 |---|---|
-| `npm start` | Inicia el servidor |
-| `npm run dev` | Inicia el servidor en modo desarrollo |
-| `npm test` | Ejecuta las pruebas automatizadas |
-| `npm run test:coverage` | Ejecuta las pruebas y genera cobertura |
+| `npm start` | Inicia el servidor. |
+| `npm run dev` | Inicia el servidor en modo desarrollo. |
+| `npm test` | Ejecuta las pruebas automatizadas. |
+| `npm run test:coverage` | Ejecuta las pruebas y genera el reporte de cobertura. |
+
+**Cobertura actual:** el módulo `stockService.js` cuenta con siete pruebas y 100 % de cobertura. Este porcentaje corresponde exclusivamente a dicho módulo, no a toda la API.
+
+El reporte HTML se genera en:
+
+`coverage/lcov-report/index.html`
 
 ## Estructura del proyecto
 
 ```text
 grupo-04/
-├── .github/
 ├── database/
 │   ├── diagramas/
 │   │   └── diagrama-er.png
@@ -148,26 +178,24 @@ grupo-04/
 │   └── schema.sql
 ├── docs/
 │   └── arquitectura.md
-├── frontend/
 ├── src/
 │   ├── config/
 │   │   ├── database.js
 │   │   └── probar-db.js
-│   ├── controllers/
-│   ├── middleware/
-│   ├── routes/
 │   ├── services/
+│   │   └── stockService.js
 │   ├── app.js
 │   └── server.js
 ├── tests/
+│   └── stockService.test.js
 ├── trabajos-practicos/
 │   ├── TP1/
 │   ├── TP2/
-│   └── TP3/
-│       ├── diagrama-clases.puml
-│       ├── descripcion-diagrama-clases.md
-│       └── diagramas/
-│           └── diagrama-clases.png
+│   ├── TP3/
+│   │   ├── descripcion-diagrama-clases.md
+│   │   ├── diagrama-clases.puml
+│   │   └── diagramas/
+│   └── TP5/
 ├── .env.example
 ├── .gitignore
 ├── package.json
@@ -175,25 +203,34 @@ grupo-04/
 └── README.md
 ```
 
+La estructura representa los archivos principales del proyecto. Las carpetas vacías y los componentes de futuras funcionalidades no se consideran módulos implementados.
+
 ## Base de datos
 
 El modelo relacional contempla cinco entidades principales:
 
-- **Comercios:** registra los comercios.
-- **Usuarios:** almacena los usuarios y sus roles.
+- **Comercios:** registra los comercios que utilizan el sistema.
+- **Usuarios:** almacena los usuarios asociados a los comercios y sus roles.
 - **Categorías:** organiza los productos.
-- **Productos:** almacena la información y existencias.
-- **Movimientos de stock:** registra las operaciones de inventario.
+- **Productos:** almacena la información de los artículos y sus existencias.
+- **Movimientos de stock:** contempla el registro de operaciones de inventario.
 
 El campo `comercio_id` permite mantener la separación de información entre comercios.
 
-El diagrama entidad-relación se encuentra en `database/diagrama-er.puml` y su versión PNG en `database/diagramas/diagrama-er.png`.
+El esquema se encuentra definido en `database/schema.sql`.
+
+El diagrama entidad-relación está disponible en:
+
+- `database/diagrama-er.puml`: versión editable.
+- `database/diagramas/diagrama-er.png`: representación visual.
 
 ## Documentación
 
-- `docs/arquitectura.md`: descripción de la arquitectura.
+- `docs/arquitectura.md`: descripción de la arquitectura actual y su evolución prevista.
 - `database/schema.sql`: estructura de la base de datos.
 - `database/diagrama-er.puml`: diagrama entidad-relación editable.
+- `trabajos-practicos/TP3/`: documentación y diagramas del diseño técnico.
+- `trabajos-practicos/TP5/`: documentación de la propuesta de arquitectura de microservicios.
 
 ## Estrategia de ramas
 
@@ -244,10 +281,18 @@ Ejemplos:
 
 ## Estado del proyecto
 
-- **TP1:** completado.
-- **TP2:** completado.
-- **TP3:** diseño técnico y arquitectura completados.
-- **TP4:** pendiente.
-- **TP5:** pendiente.
+| Trabajo práctico | Estado |
+|---|---|
+| TP1 | Completado e integrado. |
+| TP2 | Completado e integrado. |
+| TP3 | Diseño técnico y arquitectura documentados e integrados. |
+| TP4 | Pruebas unitarias y reporte de cobertura integrados. |
+| TP5 | Diseño de arquitectura de microservicios documentado e integrado. |
 
-La API cuenta actualmente con el servidor Express inicial, conexión a MySQL y rutas de verificación. Las funcionalidades de inventario se implementarán progresivamente.
+## Estado general
+
+MendozaStock cuenta actualmente con una primera versión técnica del backend, conexión a MySQL, esquema de base de datos y un módulo independiente para el cálculo de operaciones de stock con pruebas unitarias.
+
+Las funcionalidades completas de gestión de inventario, autenticación y la interfaz web todavía se encuentran pendientes de implementación.
+
+La propuesta de microservicios documentada en el TP5 constituye una evolución arquitectónica futura del proyecto.
