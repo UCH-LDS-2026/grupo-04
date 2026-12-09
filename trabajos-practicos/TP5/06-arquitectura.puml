@@ -1,0 +1,77 @@
+@startuml
+title MendozaStock - Arquitectura objetivo de microservicios
+
+left to right direction
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Usuario" as Usuario
+component "Cliente web\n(Propuesto)" as Cliente
+component "API Gateway\n(Propuesto)" as Gateway
+
+Usuario --> Cliente
+Cliente --> Gateway : HTTPS / JSON
+
+package "Microservicios de MendozaStock" {
+
+    component "Comercios y Usuarios\n\nResponsabilidades:\n- Comercios\n- Usuarios\n- Credenciales\n- Roles y permisos" as Identidad
+
+    component "Catálogo\n\nResponsabilidades:\n- Productos\n- Categorías\n- Descripciones\n- Códigos y precios" as Catalogo
+
+    component "Inventario\n\nResponsabilidades:\n- Existencias\n- Stock mínimo\n- Entradas y salidas\n- Ajustes y movimientos" as Inventario
+
+    database "Base de datos\nIdentidad" as DBIdentidad
+    database "Base de datos\nCatálogo" as DBCatalogo
+    database "Base de datos\nInventario" as DBInventario
+
+    Identidad --> DBIdentidad : Lectura y escritura propias
+    Catalogo --> DBCatalogo : Lectura y escritura propias
+    Inventario --> DBInventario : Lectura y escritura propias
+}
+
+Gateway --> Identidad : HTTP REST
+Gateway --> Catalogo : HTTP REST
+Gateway --> Inventario : HTTP REST
+
+Catalogo --> Identidad : HTTP REST - Validar usuario, comercio activo y permisos
+Inventario --> Identidad : HTTP REST - Validar usuario, comercio activo y permisos
+Inventario --> Catalogo : HTTP REST - Validar producto activo
+Catalogo --> Inventario : HTTP REST - Consultar existencias
+Catalogo --> Inventario : HTTP REST - Consultar movimientos antes de desactivar
+
+note bottom of Identidad
+  Propietario exclusivo de:
+  comercios, su estado,
+  usuarios, credenciales
+  y roles.
+end note
+
+note bottom of Catalogo
+  Propietario exclusivo de:
+  productos, su estado,
+  categorías, descripciones
+  y precios.
+  No modifica existencias.
+end note
+
+note bottom of Inventario
+  Propietario exclusivo de:
+  existencias, stock mínimo
+  y movimientos.
+end note
+
+note bottom of Gateway
+  Componente propuesto.
+  Centraliza el acceso del cliente
+  y deriva las solicitudes.
+  No está implementado actualmente.
+end note
+
+note bottom of DBInventario
+  Las tres bases son independientes.
+  Ningún servicio accede directamente
+  a la base de otro servicio.
+end note
+
+@enduml
