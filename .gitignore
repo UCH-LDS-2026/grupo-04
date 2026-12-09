@@ -22,6 +22,8 @@ desktop.ini
 
 # Cobertura de pruebas
 coverage/
+!docs/coverage/
+!docs/coverage/index.html
 
 # Archivos temporales
 tmp/
