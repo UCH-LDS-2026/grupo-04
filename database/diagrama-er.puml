@@ -4,12 +4,12 @@ title MendozaStock - Diagrama Entidad-Relación
 
 left to right direction
 skinparam linetype ortho
+skinparam shadowing false
 skinparam entity {
     BackgroundColor #F4F6F8
     BorderColor #34495E
     FontColor #1F2937
 }
-skinparam shadowing false
 
 entity "comercios" as comercios {
     * id : INT <<PK>>
@@ -25,7 +25,7 @@ entity "usuarios" as usuarios {
     nombre : VARCHAR(120)
     email : VARCHAR(150)
     password : VARCHAR(255)
-    rol : ENUM
+    rol : ENUM(administrador, operador)
     creado_en : TIMESTAMP
     --
     UK (comercio_id, email)
@@ -45,7 +45,7 @@ entity "categorias" as categorias {
 entity "productos" as productos {
     * id : INT <<PK>>
     * comercio_id : INT <<FK>>
-    categoria_id : INT <<FK>>
+    categoria_id : INT NULL <<FK>>
     --
     nombre : VARCHAR(150)
     descripcion : TEXT
@@ -68,7 +68,7 @@ entity "movimientos_stock" as movimientos_stock {
     * producto_id : INT <<FK>>
     * usuario_id : INT <<FK>>
     --
-    tipo : ENUM
+    tipo : ENUM(entrada, salida, ajuste)
     cantidad : INT
     observacion : VARCHAR(255)
     creado_en : TIMESTAMP
@@ -87,13 +87,19 @@ productos ||--o{ movimientos_stock : registra
 usuarios ||--o{ movimientos_stock : realiza
 
 note bottom of productos
-  categoria_id es opcional.
-  codigo es único por comercio.
+  categoria_id admite NULL.
+  codigo es unico por comercio.
+  La FK compuesta (comercio_id, categoria_id)
+  garantiza que la categoria pertenezca
+  al mismo comercio.
 end note
 
 note bottom of movimientos_stock
-  Cada movimiento pertenece al mismo
-  comercio que su producto y usuario.
+  Las FK compuestas:
+  (comercio_id, producto_id)
+  (comercio_id, usuario_id)
+  garantizan que producto y usuario
+  pertenezcan al mismo comercio.
 end note
 
 @enduml

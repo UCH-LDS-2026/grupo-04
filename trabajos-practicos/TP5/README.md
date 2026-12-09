@@ -63,7 +63,7 @@ El desarrollo de la propuesta se encuentra organizado en los siguientes document
 | [03 - Diseño de microservicios](03-diseno-microservicios.md) | Responsabilidades, operaciones, reglas, datos, dependencias y límites de los tres servicios. |
 | [04 - Matrices](04-matrices.md) | Matriz de propiedad de datos y matriz de comunicaciones entre microservicios. |
 | [05 - Casos de uso](05-casos-de-uso.md) | Registro de entrada y salida de stock con trazabilidad entre servicios. |
-| [06 - Arquitectura](06-arquitectura.puml) | Diagrama editable de la arquitectura propuesta en PlantUML. |
+| [06 - Arquitectura (PlantUML)](06-arquitectura.puml) / [Ver diagrama PNG](diagramas/06-arquitectura.png) | Representación editable y visual de la arquitectura propuesta. |
 | [07 - Validación](07-validacion.md) | Checklist de validación de los límites, riesgos y aspectos pendientes. |
 
 ## 5. Estado funcional de la versión base

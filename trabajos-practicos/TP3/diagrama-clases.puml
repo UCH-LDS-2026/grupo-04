@@ -1,10 +1,16 @@
 ﻿
-@startuml
+@startuml diagrama-clases
 title MendozaStock - Diagrama de Clases
 
 top to bottom direction
 skinparam linetype ortho
 skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+    BackgroundColor #F4F6F8
+    BorderColor #34495E
+    FontColor #1F2937
+}
 
 class Comercio {
   - id: Integer
@@ -18,7 +24,7 @@ class Usuario {
   - nombre: String
   - email: String
   - password: String
-  - rol: String
+  - rol: RolUsuario
   - creado_en: Timestamp
 }
 
@@ -31,7 +37,7 @@ class Categoria {
 class Producto {
   - id: Integer
   - comercio_id: Integer
-  - categoria_id: Integer
+  - categoria_id: Integer [0..1]
   - nombre: String
   - descripcion: Text
   - codigo: String
@@ -46,10 +52,21 @@ class MovimientoStock {
   - comercio_id: Integer
   - producto_id: Integer
   - usuario_id: Integer
-  - tipo: String
+  - tipo: TipoMovimiento
   - cantidad: Integer
   - observacion: String
   - creado_en: Timestamp
+}
+
+enum RolUsuario {
+  administrador
+  operador
+}
+
+enum TipoMovimiento {
+  entrada
+  salida
+  ajuste
 }
 
 Comercio "1" -- "0..*" Usuario : tiene
@@ -60,5 +77,11 @@ Comercio "1" -- "0..*" MovimientoStock : registra
 Categoria "0..1" -- "0..*" Producto : clasifica
 Producto "1" -- "0..*" MovimientoStock : registra
 Usuario "1" -- "0..*" MovimientoStock : realiza
+
+note bottom of Producto
+  categoria_id es opcional.
+  Las relaciones respetan
+  la pertenencia al comercio.
+end note
 
 @enduml
