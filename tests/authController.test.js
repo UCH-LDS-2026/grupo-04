@@ -2,7 +2,10 @@
 jest.mock("../src/services/usuarioService", () => ({
     buscarUsuarioPorEmail: jest.fn(),
     buscarUsuarioPorId: jest.fn(),
-    registrarUsuario: jest.fn()
+    registrarUsuario: jest.fn(),
+    listarUsuarios: jest.fn(),
+    eliminarUsuario: jest.fn(),
+    actualizarRolUsuario: jest.fn()
 }));
 
 jest.mock("bcrypt", () => ({
@@ -417,6 +420,285 @@ describe("authController.perfil", () => {
         );
 
         await authController.perfil(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(500);
+    });
+});
+describe("authController.listar", () => {
+    let req;
+    let res;
+
+    beforeEach(() => {
+        req = {
+            user: {
+                id: 1,
+                comercio_id: 1,
+                rol: "administrador"
+            }
+        };
+        res = crearResponse();
+    });
+
+    test("debe listar usuarios del comercio", async () => {
+        usuarioService.listarUsuarios.mockResolvedValue([
+            { id: 1, nombre: "Administrador" },
+            { id: 2, nombre: "Operador" }
+        ]);
+
+        await authController.listar(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(200);
+        expect(usuarioService.listarUsuarios).toHaveBeenCalledWith(1);
+    });
+
+    test("debe rechazar usuarios sin permisos", async () => {
+        req.user.rol = "operador";
+
+        await authController.listar(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(403);
+        expect(usuarioService.listarUsuarios).not.toHaveBeenCalled();
+    });
+
+    test("debe rechazar una petición sin usuario", async () => {
+        delete req.user;
+
+        await authController.listar(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(403);
+    });
+
+    test("debe devolver 500 si falla el servicio", async () => {
+        jest.spyOn(console, "error").mockImplementation(() => {});
+        usuarioService.listarUsuarios.mockRejectedValue(
+            new Error("Error de base de datos")
+        );
+
+        await authController.listar(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(500);
+    });
+});
+
+
+describe("authController.eliminar", () => {
+    let req;
+    let res;
+
+    beforeEach(() => {
+        req = {
+            user: {
+                id: 1,
+                comercio_id: 1,
+                rol: "administrador"
+            },
+            params: { id: "2" }
+        };
+        res = crearResponse();
+    });
+
+    test("debe eliminar un usuario correctamente", async () => {
+        usuarioService.eliminarUsuario.mockResolvedValue();
+
+        await authController.eliminar(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(200);
+        expect(usuarioService.eliminarUsuario)
+            .toHaveBeenCalledWith(1, 2, 1);
+    });
+
+    test("debe rechazar a un operador", async () => {
+        req.user.rol = "operador";
+
+        await authController.eliminar(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(403);
+        expect(usuarioService.eliminarUsuario).not.toHaveBeenCalled();
+    });
+
+    test("debe rechazar una petición sin usuario", async () => {
+        delete req.user;
+
+        await authController.eliminar(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(403);
+    });
+
+    test("debe rechazar un ID inválido", async () => {
+        req.params.id = "abc";
+
+        await authController.eliminar(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(400);
+    });
+
+    test("debe rechazar la autoeliminación", async () => {
+        usuarioService.eliminarUsuario.mockRejectedValue(
+            new Error("NO_PUEDE_ELIMINARSE_A_SI_MISMO")
+        );
+
+        await authController.eliminar(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(400);
+    });
+
+    test("debe devolver 404 si el usuario no existe", async () => {
+        usuarioService.eliminarUsuario.mockRejectedValue(
+            new Error("USUARIO_NO_ENCONTRADO")
+        );
+
+        await authController.eliminar(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(404);
+    });
+
+    test("debe devolver 409 si existen movimientos asociados", async () => {
+        usuarioService.eliminarUsuario.mockRejectedValue({
+            code: "ER_ROW_IS_REFERENCED_2"
+        });
+
+        await authController.eliminar(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(409);
+    });
+
+    test("debe devolver 409 ante otra restricción de clave foránea", async () => {
+        usuarioService.eliminarUsuario.mockRejectedValue({
+            code: "ER_ROW_IS_REFERENCED"
+        });
+
+        await authController.eliminar(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(409);
+    });
+
+    test("debe devolver 500 ante un error inesperado", async () => {
+        jest.spyOn(console, "error").mockImplementation(() => {});
+        usuarioService.eliminarUsuario.mockRejectedValue(
+            new Error("Error inesperado")
+        );
+
+        await authController.eliminar(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(500);
+    });
+});
+
+
+describe("authController.actualizarRol", () => {
+    let req;
+    let res;
+
+    beforeEach(() => {
+        req = {
+            user: {
+                id: 1,
+                comercio_id: 1,
+                rol: "administrador"
+            },
+            params: { id: "2" },
+            body: { rol: "operador" }
+        };
+        res = crearResponse();
+    });
+
+    test("debe actualizar el rol correctamente", async () => {
+        usuarioService.actualizarRolUsuario.mockResolvedValue({
+            id: 2,
+            rol: "operador"
+        });
+
+        await authController.actualizarRol(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(200);
+        expect(usuarioService.actualizarRolUsuario)
+            .toHaveBeenCalledWith(1, 2, "operador", 1);
+    });
+
+    test("debe rechazar a un operador", async () => {
+        req.user.rol = "operador";
+
+        await authController.actualizarRol(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(403);
+    });
+
+    test("debe rechazar una petición sin usuario", async () => {
+        delete req.user;
+
+        await authController.actualizarRol(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(403);
+    });
+
+    test("debe rechazar un ID inválido", async () => {
+        req.params.id = "abc";
+
+        await authController.actualizarRol(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(400);
+    });
+
+    test("debe rechazar un rol no permitido", async () => {
+        req.body.rol = "superadmin";
+
+        await authController.actualizarRol(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(400);
+    });
+
+    test("debe rechazar cambiar el propio rol", async () => {
+        req.params.id = "1";
+        usuarioService.actualizarRolUsuario.mockRejectedValue(
+            new Error("NO_PUEDE_CAMBIAR_SU_PROPIO_ROL")
+        );
+
+        await authController.actualizarRol(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(400);
+    });
+
+    test("debe devolver 404 si el usuario no existe", async () => {
+        usuarioService.actualizarRolUsuario.mockRejectedValue(
+            new Error("USUARIO_NO_ENCONTRADO")
+        );
+
+        await authController.actualizarRol(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(404);
+    });
+
+    test("debe devolver 409 si es el último administrador", async () => {
+        usuarioService.actualizarRolUsuario.mockRejectedValue(
+            new Error("ULTIMO_ADMINISTRADOR")
+        );
+
+        await authController.actualizarRol(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(409);
+    });
+
+    test.each([
+        "ROL_INVALIDO",
+        "USUARIO_INVALIDO",
+        "COMERCIO_INVALIDO"
+    ])("debe devolver 400 ante el error %s", async (mensaje) => {
+        usuarioService.actualizarRolUsuario.mockRejectedValue(
+            new Error(mensaje)
+        );
+
+        await authController.actualizarRol(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(400);
+    });
+
+    test("debe devolver 500 ante un error inesperado", async () => {
+        jest.spyOn(console, "error").mockImplementation(() => {});
+        usuarioService.actualizarRolUsuario.mockRejectedValue(
+            new Error("Error inesperado")
+        );
+
+        await authController.actualizarRol(req, res);
 
         expect(res.status).toHaveBeenCalledWith(500);
     });
