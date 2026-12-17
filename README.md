@@ -1,49 +1,46 @@
 # MendozaStock
 
-API REST reutilizable para la gestión de inventarios de distintos comercios.
+Sistema de gestión de inventario para distintos comercios, desarrollado como una API REST con una interfaz web de demostración.
 
 ## Descripción
 
-MendozaStock es una API REST que permite integrar funcionalidades de gestión de inventario en aplicaciones y sistemas de diferentes comercios.
+MendozaStock permite administrar productos, categorías, existencias y movimientos de inventario. Cada registro se asocia a un comercio mediante `comercio_id`, de modo que los usuarios de un comercio solo puedan acceder a la información correspondiente a su propio negocio.
 
-Cada comercio administra sus productos, categorías y movimientos de stock, manteniendo sus datos separados de los demás.
+El sistema cuenta con un backend desarrollado con Node.js y Express, una base de datos MySQL y una interfaz web construida con HTML, CSS y JavaScript.
 
-El proyecto también contará con una aplicación web cliente para demostrar el funcionamiento de la API.
+## Funcionalidades implementadas
 
-## Problema
+- Inicio de sesión mediante comercio, correo electrónico y contraseña.
+- Autenticación con tokens JWT.
+- Gestión de usuarios: registro, listado, eliminación y cambio de roles.
+- Roles de usuario: administrador y operador.
+- Gestión de productos: listar, consultar, crear, actualizar y eliminar.
+- Gestión de categorías: listar, crear, actualizar y eliminar.
+- Registro de movimientos de stock: entradas, salidas y ajustes.
+- Consulta del historial de movimientos.
+- Panel principal con indicadores del inventario.
+- Separación de la información por comercio.
+- Control de permisos según el rol del usuario.
 
-Los comercios necesitan controlar sus productos, existencias y movimientos de inventario. El uso de herramientas manuales o poco integradas puede provocar errores, pérdida de tiempo y dificultades para mantener actualizado el stock.
-
-## Objetivo
-
-Desarrollar una API REST sencilla, flexible y reutilizable para administrar inventarios y facilitar su integración con diferentes sistemas comerciales.
-
-## Funcionalidades previstas
-
-- Gestión de productos.
-- Gestión de categorías.
-- Consulta y control de existencias.
-- Registro de entradas y salidas de stock.
-- Autenticación y autorización.
-- Separación de datos por comercio.
+**Permisos generales:** ambos roles pueden consultar y operar productos, categorías y movimientos. Las operaciones administrativas —como administrar usuarios, eliminar productos o categorías y registrar ajustes de stock— están restringidas al administrador según las rutas y reglas del backend.
 
 ## Stack tecnológico
 
 - **Backend:** Node.js y Express.
-- **Lenguaje:** JavaScript.
-- **Base de datos:** MySQL.
-- **Conexión a MySQL:** mysql2.
-- **Autenticación:** JWT.
-- **Contraseñas:** bcrypt.
+- **Lenguaje:** JavaScript (CommonJS).
+- **Base de datos:** MySQL o MariaDB.
+- **Conexión a base de datos:** mysql2.
+- **Autenticación:** JSON Web Token (jsonwebtoken).
+- **Hash de contraseñas:** bcrypt.
 - **Variables de entorno:** dotenv.
+- **Frontend:** HTML, CSS y JavaScript.
 - **Pruebas:** Jest y Supertest.
-- **Frontend de demostración:** HTML, CSS y JavaScript.
 
-## Requisitos del entorno
+## Requisitos
 
-- Node.js 22.x.
-- npm 10.x.
-- MySQL o MariaDB compatible.
+- Node.js (se recomienda una versión LTS compatible; el proyecto fue probado con Node.js 22 y versiones posteriores).
+- npm.
+- MySQL o MariaDB.
 - Git.
 - Visual Studio Code (recomendado).
 
@@ -62,11 +59,9 @@ cd grupo-04
 npm install
 ```
 
-### 3. Configurar las variables de entorno
+### 3. Crear y configurar el archivo de entorno
 
-Crear un archivo `.env` en la raíz del proyecto, tomando como referencia `.env.example`.
-
-Configuración inicial:
+Crear un archivo llamado `.env` en la raíz del proyecto. Se puede tomar `.env.example` como referencia y completar las variables:
 
 ```env
 DB_HOST=127.0.0.1
@@ -76,11 +71,12 @@ DB_PASSWORD=
 DB_NAME=mendozastock
 
 PORT=3000
+JWT_SECRET=colocar_una_clave_secreta_segura
 ```
 
-Modificar los valores según la configuración local de MySQL.
+Reemplazar los valores de conexión por los correspondientes a la instalación local de MySQL. `JWT_SECRET` debe ser una clave privada, aleatoria y suficientemente segura. No utilizar el valor de ejemplo en un entorno real.
 
-**Importante:** el archivo `.env` contiene información privada y no debe subirse al repositorio.
+**Importante:** el archivo `.env` contiene información sensible y no debe subirse al repositorio. El repositorio incluye `.env.example` como plantilla.
 
 ### 4. Crear la base de datos
 
@@ -88,19 +84,14 @@ El esquema se encuentra en:
 
 `database/schema.sql`
 
-Para inicializar la base de datos:
+Para una instalación nueva:
 
-1. Iniciar MySQL.
+1. Iniciar el servicio MySQL o MariaDB.
 2. Abrir phpMyAdmin.
-3. Importar o ejecutar el archivo `database/schema.sql`.
-4. Verificar que se hayan creado las cinco tablas:
-   - comercios
-   - usuarios
-   - categorias
-   - productos
-   - movimientos_stock
+3. Importar el archivo `database/schema.sql`.
+4. Verificar que se hayan creado las tablas `comercios`, `usuarios`, `categorias`, `productos` y `movimientos_stock`.
 
-Este procedimiento está destinado a instalaciones nuevas.
+El archivo define la estructura, claves y relaciones de la base de datos. No contiene los datos particulares de los comercios. Para iniciar sesión y utilizar el sistema es necesario contar con un comercio y un usuario administrador registrados en la base de datos.
 
 ### 5. Iniciar el servidor
 
@@ -116,43 +107,44 @@ Modo desarrollo:
 npm run dev
 ```
 
-El servidor utiliza el puerto 3000 por defecto.
+Por defecto, el servidor se inicia en el puerto `3000`.
 
-### 6. Verificar el funcionamiento
+### 6. Verificar la aplicación y la conexión
 
 Abrir en el navegador:
 
-- `http://localhost:3000`
-- `http://localhost:3000/api/estado`
+- Aplicación web: http://localhost:3000
+- Estado de la API y conexión con MySQL: http://localhost:3000/api/estado
 
-La segunda ruta permite comprobar el estado de conexión con MySQL.
+La ruta `/api/estado` devuelve el estado de la API y de la conexión con la base de datos.
 
 ## Scripts disponibles
 
 | Comando | Descripción |
 |---|---|
 | `npm start` | Inicia el servidor |
-| `npm run dev` | Inicia el servidor en modo desarrollo |
+| `npm run dev` | Inicia el servidor en modo desarrollo con reinicio automático |
 | `npm test` | Ejecuta las pruebas automatizadas |
-| `npm run test:coverage` | Ejecuta las pruebas y genera cobertura |
+| `npm run test:coverage` | Ejecuta las pruebas y genera el informe de cobertura |
 
-## Estructura del proyecto
+El informe de cobertura se genera en el directorio `coverage/`.
+
+## Organización del proyecto
 
 ```text
 grupo-04/
-├── .github/
 ├── database/
 │   ├── diagramas/
-│   │   └── diagrama-er.png
 │   ├── diagrama-er.puml
 │   └── schema.sql
 ├── docs/
 │   └── arquitectura.md
 ├── frontend/
+│   ├── css/
+│   ├── js/
+│   └── index.html
 ├── src/
 │   ├── config/
-│   │   ├── database.js
-│   │   └── probar-db.js
 │   ├── controllers/
 │   ├── middleware/
 │   ├── routes/
@@ -161,13 +153,6 @@ grupo-04/
 │   └── server.js
 ├── tests/
 ├── trabajos-practicos/
-│   ├── TP1/
-│   ├── TP2/
-│   └── TP3/
-│       ├── diagrama-clases.puml
-│       ├── descripcion-diagrama-clases.md
-│       └── diagramas/
-│           └── diagrama-clases.png
 ├── .env.example
 ├── .gitignore
 ├── package.json
@@ -175,60 +160,74 @@ grupo-04/
 └── README.md
 ```
 
-## Base de datos
+### Responsabilidad de las capas del backend
 
-El modelo relacional contempla cinco entidades principales:
+- `config/`: configuración y conexión con MySQL.
+- `routes/`: definición de endpoints y aplicación de middleware.
+- `controllers/`: recepción de solicitudes HTTP y construcción de respuestas.
+- `services/`: lógica de negocio y operaciones sobre los datos.
+- `middleware/`: autenticación JWT y autorización por roles.
+- `app.js`: configuración de Express, archivos estáticos y rutas.
+- `server.js`: puesta en marcha del servidor.
 
-- **Comercios:** registra los comercios.
-- **Usuarios:** almacena los usuarios y sus roles.
-- **Categorías:** organiza los productos.
-- **Productos:** almacena la información y existencias.
-- **Movimientos de stock:** registra las operaciones de inventario.
+## Modelo de datos
 
-El campo `comercio_id` permite mantener la separación de información entre comercios.
+La base de datos `mendozastock` contiene cinco tablas principales:
 
-El diagrama entidad-relación se encuentra en `database/diagrama-er.puml` y su versión PNG en `database/diagramas/diagrama-er.png`.
+| Tabla | Responsabilidad |
+|---|---|
+| `comercios` | Registra los comercios que utilizan el sistema. |
+| `usuarios` | Almacena las cuentas, credenciales cifradas mediante hash y roles. |
+| `categorias` | Organiza los productos de cada comercio. |
+| `productos` | Almacena los datos de los productos y sus existencias. |
+| `movimientos_stock` | Registra entradas, salidas y ajustes de inventario. |
 
-## Documentación
+Las relaciones y restricciones se encuentran definidas en `database/schema.sql`. El campo `comercio_id` permite asociar los registros a su comercio. Las relaciones compuestas de productos, usuarios y movimientos ayudan a evitar referencias cruzadas entre comercios.
 
-- `docs/arquitectura.md`: descripción de la arquitectura.
-- `database/schema.sql`: estructura de la base de datos.
+El diagrama entidad-relación se encuentra en `database/diagrama-er.puml` y su representación gráfica en `database/diagramas/diagrama-er.png`.
+
+## Seguridad y aislamiento entre comercios
+
+- Las contraseñas se almacenan utilizando bcrypt; no se guardan como texto plano.
+- El inicio de sesión genera un token JWT firmado con la clave configurada en `JWT_SECRET`.
+- Las rutas privadas requieren un token Bearer válido.
+- El middleware verifica el token y consulta el usuario en la base de datos para comprobar que siga existiendo y obtener su rol actual.
+- Los permisos se controlan según los roles `administrador` y `operador`.
+- Las operaciones de datos se realizan asociadas al comercio del usuario autenticado, evitando que un comercio consulte o modifique registros de otro.
+
+## Pruebas
+
+Las pruebas automatizadas se desarrollan con Jest y Supertest.
+
+Para ejecutar todas las pruebas:
+
+```bash
+npm test
+```
+
+Para ejecutar las pruebas y obtener el informe de cobertura:
+
+```bash
+npm run test:coverage
+```
+
+## Documentación relacionada
+
+- `docs/arquitectura.md`: descripción de la arquitectura y los componentes.
+- `database/schema.sql`: definición del esquema de MySQL.
 - `database/diagrama-er.puml`: diagrama entidad-relación editable.
+- `trabajos-practicos/`: documentación y entregables académicos del proyecto.
 
-## Estrategia de ramas
+## Flujo de trabajo con Git
 
-Se utiliza GitHub Flow para organizar el desarrollo y mantener estable la rama principal.
+Se utiliza GitHub Flow para organizar el desarrollo:
 
-### Ramas principales
+- `main`: rama principal del proyecto.
+- `feature/nombre-descriptivo`: desarrollo de funcionalidades.
+- `fix/nombre-descriptivo`: correcciones.
+- `docs/nombre-descriptivo`: documentación.
 
-- `main`: rama principal y estable del proyecto.
-- `feature/nombre-descriptivo`: desarrollo de nuevas funcionalidades.
-- `fix/nombre-descriptivo`: corrección de errores.
-- `docs/nombre-descriptivo`: modificaciones de documentación.
-
-### Desarrollo por funcionalidades
-
-Cada funcionalidad se desarrolla en una rama independiente. Para MendozaStock se prevén las siguientes ramas:
-
-- `feature/productos-crud`: gestión de productos.
-- `feature/categorias-crud`: gestión de categorías.
-- `feature/autenticacion`: autenticación y autorización.
-- `feature/control-stock`: control de existencias.
-- `feature/movimientos-inventario`: registro de movimientos de stock.
-- `feature/multicomercio`: separación de datos por comercio.
-
-Estas ramas se crearán a medida que se implemente cada funcionalidad.
-
-### Integración de cambios
-
-1. Crear una rama a partir de `main`.
-2. Desarrollar y probar los cambios en esa rama.
-3. Realizar commits descriptivos.
-4. Publicar la rama en GitHub.
-5. Crear un Pull Request hacia `main`.
-6. Revisar y aprobar el Pull Request antes de integrar los cambios.
-
-No se realizan modificaciones directamente sobre `main`.
+Los cambios se desarrollan en ramas independientes y se integran a `main` mediante Pull Requests.
 
 ## Convención de commits
 
@@ -240,14 +239,9 @@ Ejemplos:
 
 - `feat(products): agregar gestión de productos`
 - `fix(auth): corregir validación del token`
+- `test(auth): ampliar pruebas de autenticación`
 - `docs(readme): actualizar documentación`
 
 ## Estado del proyecto
 
-- **TP1:** completado.
-- **TP2:** completado.
-- **TP3:** diseño técnico y arquitectura completados.
-- **TP4:** pendiente.
-- **TP5:** pendiente.
-
-La API cuenta actualmente con el servidor Express inicial, conexión a MySQL y rutas de verificación. Las funcionalidades de inventario se implementarán progresivamente.
+El repositorio contiene el backend, la interfaz web de demostración, el esquema relacional de MySQL y las pruebas automatizadas. Las funcionalidades descritas en esta documentación corresponden a las rutas, controladores, servicios y componentes presentes en el código del proyecto.
