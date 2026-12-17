@@ -1,6 +1,8 @@
 
 jest.mock("../src/services/usuarioService", () => ({
     buscarUsuarioPorEmail: jest.fn(),
+    buscarSuperadministradorPorEmail: jest.fn(),
+    buscarSuperadministradorPorId: jest.fn(),
     buscarUsuarioPorId: jest.fn(),
     registrarUsuario: jest.fn(),
     listarUsuarios: jest.fn(),
@@ -186,6 +188,111 @@ describe("authController.login", () => {
         usuarioService.buscarUsuarioPorEmail.mockRejectedValue(
             new Error("Error de base de datos")
         );
+
+        await authController.login(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(500);
+    });
+
+    test("debe rechazar un body vacío", async () => {
+        req.body = undefined;
+
+        await authController.login(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(400);
+        expect(usuarioService.buscarUsuarioPorEmail)
+            .not.toHaveBeenCalled();
+    });
+
+    test("debe iniciar sesión correctamente como superadministrador", async () => {
+        const superadmin = crearUsuario({
+            id: 10,
+            comercio_id: null,
+            nombre: "Superadministrador",
+            email: "superadmin@test.com",
+            rol: "superadministrador"
+        });
+
+        delete req.body.comercio_id;
+        req.body.email = " SUPERADMIN@TEST.COM ";
+
+        usuarioService.buscarSuperadministradorPorEmail
+            .mockResolvedValue(superadmin);
+
+        bcrypt.compare.mockResolvedValue(true);
+
+        await authController.login(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(200);
+        expect(usuarioService.buscarSuperadministradorPorEmail)
+            .toHaveBeenCalledWith("superadmin@test.com");
+
+        const respuesta = res.json.mock.calls[0][0];
+
+        const decoded = jwt.verify(
+            respuesta.token,
+            JWT_SECRET_TEST
+        );
+
+        expect(decoded.sub).toBe("10");
+        expect(decoded.comercio_id).toBeNull();
+        expect(decoded.rol).toBe("superadministrador");
+        expect(respuesta.usuario.password).toBeUndefined();
+    });
+
+    test("debe rechazar un superadministrador inexistente", async () => {
+        delete req.body.comercio_id;
+
+        usuarioService.buscarSuperadministradorPorEmail
+            .mockResolvedValue(null);
+
+        await authController.login(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(bcrypt.compare).not.toHaveBeenCalled();
+    });
+
+    test("debe rechazar un usuario que no tenga comercio_id null en login superadmin", async () => {
+        delete req.body.comercio_id;
+
+        usuarioService.buscarSuperadministradorPorEmail
+            .mockResolvedValue(
+                crearUsuario({
+                    comercio_id: 1,
+                    rol: "superadministrador"
+                })
+            );
+
+        await authController.login(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(bcrypt.compare).not.toHaveBeenCalled();
+    });
+
+    test("debe rechazar un usuario con rol incorrecto en login superadmin", async () => {
+        delete req.body.comercio_id;
+
+        usuarioService.buscarSuperadministradorPorEmail
+            .mockResolvedValue(
+                crearUsuario({
+                    comercio_id: null,
+                    rol: "administrador"
+                })
+            );
+
+        await authController.login(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(bcrypt.compare).not.toHaveBeenCalled();
+    });
+
+    test("debe devolver 500 si falla la búsqueda del superadministrador", async () => {
+        delete req.body.comercio_id;
+
+        jest.spyOn(console, "error").mockImplementation(() => {});
+
+        usuarioService.buscarSuperadministradorPorEmail
+            .mockRejectedValue(new Error("Error de base de datos"));
 
         await authController.login(req, res);
 
@@ -377,7 +484,6 @@ describe("authController.perfil", () => {
         await authController.perfil(req, res);
 
         expect(res.status).toHaveBeenCalledWith(401);
-
         expect(usuarioService.buscarUsuarioPorId)
             .not.toHaveBeenCalled();
     });
@@ -388,7 +494,6 @@ describe("authController.perfil", () => {
         await authController.perfil(req, res);
 
         expect(res.status).toHaveBeenCalledWith(401);
-
         expect(usuarioService.buscarUsuarioPorId)
             .not.toHaveBeenCalled();
     });
@@ -399,7 +504,6 @@ describe("authController.perfil", () => {
         await authController.perfil(req, res);
 
         expect(res.status).toHaveBeenCalledWith(401);
-
         expect(usuarioService.buscarUsuarioPorId)
             .not.toHaveBeenCalled();
     });
@@ -423,7 +527,80 @@ describe("authController.perfil", () => {
 
         expect(res.status).toHaveBeenCalledWith(500);
     });
+
+    test("debe devolver el perfil del superadministrador", async () => {
+        req.user = {
+            id: 10,
+            comercio_id: null,
+            rol: "superadministrador"
+        };
+
+        const superadmin = {
+            id: 10,
+            comercio_id: null,
+            nombre: "Superadministrador",
+            email: "superadmin@test.com",
+            rol: "superadministrador"
+        };
+
+        usuarioService.buscarSuperadministradorPorId
+            .mockResolvedValue(superadmin);
+
+        await authController.perfil(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(200);
+        expect(res.json).toHaveBeenCalledWith(superadmin);
+        expect(usuarioService.buscarSuperadministradorPorId)
+            .toHaveBeenCalledWith(10);
+    });
+
+    test("debe rechazar un superadministrador con comercio_id distinto de null", async () => {
+        req.user = {
+            id: 10,
+            comercio_id: 1,
+            rol: "superadministrador"
+        };
+
+        await authController.perfil(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(usuarioService.buscarSuperadministradorPorId)
+            .not.toHaveBeenCalled();
+    });
+
+    test("debe devolver 404 si el superadministrador no existe", async () => {
+        req.user = {
+            id: 10,
+            comercio_id: null,
+            rol: "superadministrador"
+        };
+
+        usuarioService.buscarSuperadministradorPorId
+            .mockResolvedValue(null);
+
+        await authController.perfil(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(404);
+    });
+
+    test("debe devolver 500 si falla la búsqueda del superadministrador", async () => {
+        req.user = {
+            id: 10,
+            comercio_id: null,
+            rol: "superadministrador"
+        };
+
+        jest.spyOn(console, "error").mockImplementation(() => {});
+
+        usuarioService.buscarSuperadministradorPorId
+            .mockRejectedValue(new Error("Error de base de datos"));
+
+        await authController.perfil(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(500);
+    });
 });
+
 describe("authController.listar", () => {
     let req;
     let res;
@@ -436,6 +613,7 @@ describe("authController.listar", () => {
                 rol: "administrador"
             }
         };
+
         res = crearResponse();
     });
 
@@ -470,6 +648,7 @@ describe("authController.listar", () => {
 
     test("debe devolver 500 si falla el servicio", async () => {
         jest.spyOn(console, "error").mockImplementation(() => {});
+
         usuarioService.listarUsuarios.mockRejectedValue(
             new Error("Error de base de datos")
         );
@@ -479,7 +658,6 @@ describe("authController.listar", () => {
         expect(res.status).toHaveBeenCalledWith(500);
     });
 });
-
 
 describe("authController.eliminar", () => {
     let req;
@@ -494,6 +672,7 @@ describe("authController.eliminar", () => {
             },
             params: { id: "2" }
         };
+
         res = crearResponse();
     });
 
@@ -574,6 +753,7 @@ describe("authController.eliminar", () => {
 
     test("debe devolver 500 ante un error inesperado", async () => {
         jest.spyOn(console, "error").mockImplementation(() => {});
+
         usuarioService.eliminarUsuario.mockRejectedValue(
             new Error("Error inesperado")
         );
@@ -583,7 +763,6 @@ describe("authController.eliminar", () => {
         expect(res.status).toHaveBeenCalledWith(500);
     });
 });
-
 
 describe("authController.actualizarRol", () => {
     let req;
@@ -599,6 +778,7 @@ describe("authController.actualizarRol", () => {
             params: { id: "2" },
             body: { rol: "operador" }
         };
+
         res = crearResponse();
     });
 
@@ -649,6 +829,7 @@ describe("authController.actualizarRol", () => {
 
     test("debe rechazar cambiar el propio rol", async () => {
         req.params.id = "1";
+
         usuarioService.actualizarRolUsuario.mockRejectedValue(
             new Error("NO_PUEDE_CAMBIAR_SU_PROPIO_ROL")
         );
@@ -694,6 +875,7 @@ describe("authController.actualizarRol", () => {
 
     test("debe devolver 500 ante un error inesperado", async () => {
         jest.spyOn(console, "error").mockImplementation(() => {});
+
         usuarioService.actualizarRolUsuario.mockRejectedValue(
             new Error("Error inesperado")
         );

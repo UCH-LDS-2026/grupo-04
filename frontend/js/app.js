@@ -6,7 +6,8 @@ const state = {
     productos: [],
     categorias: [],
     movimientos: [],
-    usuarios: []
+    usuarios: [],
+    comercios: []
 };
 
 const $ = (id) => document.getElementById(id);
@@ -54,6 +55,10 @@ function isAdmin() {
     return state.usuario?.rol === "administrador";
 }
 
+function isSuperAdmin() {
+    return state.usuario?.rol === "superadministrador";
+}
+
 function setSession(token, usuario) {
     state.token = token;
     state.usuario = usuario;
@@ -66,19 +71,18 @@ function clearSession() {
     state.token = null;
     state.usuario = null;
     state.usuarios = [];
+    state.comercios = [];
 
     sessionStorage.removeItem("mendostock_token");
     sessionStorage.removeItem("mendostock_usuario");
 }
 
 async function apiRequest(endpoint, options = {}) {
-    const headers = {
-        "Content-Type": "application/json",
-        ...(options.headers || {})
-    };
+    const headers = new Headers(options.headers);
+    headers.set("Content-Type", "application/json");
 
     if (state.token) {
-        headers.Authorization = `Bearer ${state.token}`;
+        headers.set("Authorization", `Bearer ${state.token}`);
     }
 
     const response = await fetch(`${API_URL}${endpoint}`, {
@@ -112,18 +116,28 @@ $("login-form").addEventListener("submit", async (event) => {
     const message = $("login-message");
     message.textContent = "";
 
-    const comercio_id = Number($("login-comercio").value);
+    const comercioValue = $("login-comercio").value.trim();
     const email = $("login-email").value.trim();
     const password = $("login-password").value;
+
+    const credentials = { email, password };
+
+    // El superadministrador inicia sesión sin indicar un comercio.
+    if (comercioValue !== "") {
+        const comercio_id = Number(comercioValue);
+
+        if (!Number.isInteger(comercio_id) || comercio_id <= 0) {
+            showMessage(message, "Ingresá un ID de comercio válido.");
+            return;
+        }
+
+        credentials.comercio_id = comercio_id;
+    }
 
     try {
         const result = await apiRequest("/auth/login", {
             method: "POST",
-            body: JSON.stringify({
-                comercio_id,
-                email,
-                password
-            })
+            body: JSON.stringify(credentials)
         });
 
         setSession(result.token, result.usuario);
@@ -162,14 +176,29 @@ function applyRolePermissions() {
         element.classList.toggle("hidden", !isAdmin());
     });
 
+    document.querySelectorAll(".superadmin-only").forEach(element => {
+        element.classList.toggle("hidden", !isSuperAdmin());
+    });
+
+    // El superadministrador administra comercios, no inventarios.
+   // Solo el superadministrador puede ver el apartado Comercios.
+// No modifica los permisos de los demás botones del menú.
+document.querySelectorAll(
+    '.navigation .nav-link[data-section="comercios"]'
+).forEach(element => {
+    element.classList.toggle("hidden", !isSuperAdmin());
+});
+
     if (!isAdmin() && $("movement-type").value === "ajuste") {
         $("movement-type").value = "entrada";
     }
 
     // Si perdió el rol de administrador, sale de la sección Usuarios.
-    if (
-        !isAdmin() &&
-        !$("section-usuarios").classList.contains("hidden")
+    if (isSuperAdmin()) {
+        navigate("comercios");
+    } else if (
+        !$("section-comercios").classList.contains("hidden") ||
+        (!$("section-usuarios").classList.contains("hidden") && !isAdmin())
     ) {
         navigate("dashboard");
     }
@@ -191,8 +220,13 @@ async function openApplication() {
     applyRolePermissions();
 
     await checkConnection();
-    await loadAllData();
 
+    if (isSuperAdmin()) {
+        navigate("comercios");
+        return;
+    }
+
+    await loadAllData();
     navigate("dashboard");
 }
 
@@ -242,11 +276,14 @@ const sectionTitles = {
     categorias: ["Categorías", "Organización de productos"],
     movimientos: ["Movimientos", "Entradas, salidas y ajustes"],
     historial: ["Historial", "Registro de movimientos"],
-    usuarios: ["Usuarios", "Administración de usuarios"]
+    usuarios: ["Usuarios", "Administración de usuarios"],
+    comercios: ["Comercios", "Administración de comercios"]
 };
 
 function navigate(section) {
     if (section === "usuarios" && !isAdmin()) return;
+    if (section === "comercios" && !isSuperAdmin()) return;
+    if (isSuperAdmin() && section !== "comercios") return;
 
     document.querySelectorAll(".content-section").forEach(element => {
         element.classList.add("hidden");
@@ -271,7 +308,8 @@ function navigate(section) {
     if (section === "productos") renderProducts();
     if (section === "categorias") renderCategories();
     if (section === "historial") renderHistory();
-    if (section === "usuarios") loadUsers();
+    if (section === "usuarios") void loadUsers();
+    if (section === "comercios") void loadComercios();
 }
 
 document.querySelectorAll(".nav-link").forEach(button => {
@@ -697,47 +735,65 @@ function renderUsers() {
             ? "administrador"
             : "operador";
 
+        // Preparamos los textos y opciones fuera del HTML.
+        const etiquetaRol = rolActual === "administrador"
+            ? "Administrador"
+            : "Operador";
+
+        const opcionOperador = rolActual === "operador"
+            ? "selected"
+            : "";
+
+        const opcionAdministrador = rolActual === "administrador"
+            ? "selected"
+            : "";
+
+        const columnaRol = esUsuarioActual
+            ? `
+                <span class="badge-stock badge-ok">
+                    ${etiquetaRol}
+                </span>
+            `
+            : `
+                <select
+                    class="user-role-select"
+                    data-role-user="${Number(user.id)}"
+                    aria-label="Cambiar rol de ${escapeHTML(user.nombre)}">
+
+                    <option value="operador" ${opcionOperador}>
+                        Operador
+                    </option>
+
+                    <option value="administrador" ${opcionAdministrador}>
+                        Administrador
+                    </option>
+                </select>
+            `;
+
+        const columnaAcciones = esUsuarioActual
+            ? `
+                <span class="badge-stock badge-ok">
+                    Sesión actual
+                </span>
+            `
+            : `
+                <button
+                    class="btn btn-danger"
+                    data-delete-user="${Number(user.id)}">
+                    Eliminar
+                </button>
+            `;
+
         return `
             <tr>
                 <td>${escapeHTML(user.nombre)}</td>
                 <td>${escapeHTML(user.email)}</td>
-                <td>
-                    ${esUsuarioActual
-                        ? `<span class="badge-stock badge-ok">${rolActual === "administrador" ? "Administrador" : "Operador"}</span>`
-                        : `
-                            <select
-                                class="user-role-select"
-                                data-role-user="${Number(user.id)}"
-                                aria-label="Cambiar rol de ${escapeHTML(user.nombre)}">
-                                <option value="operador" ${rolActual === "operador" ? "selected" : ""}>
-                                    Operador
-                                </option>
-                                <option value="administrador" ${rolActual === "administrador" ? "selected" : ""}>
-                                    Administrador
-                                </option>
-                            </select>
-                        `
-                    }
-                </td>
-                <td>
-                    ${esUsuarioActual
-                        ? `<span class="badge-stock badge-ok">Sesión actual</span>`
-                        : `
-                            <button
-                                class="btn btn-danger"
-                                data-delete-user="${Number(user.id)}">
-                                Eliminar
-                            </button>
-                        `
-                    }
-                </td>
+                <td>${columnaRol}</td>
+                <td>${columnaAcciones}</td>
             </tr>
         `;
     }).join("");
 }
-
-$("refresh-users").addEventListener("click", loadUsers);
-
 $("users-table").addEventListener("change", async event => {
     const selector = event.target.closest("[data-role-user]");
 
@@ -863,6 +919,150 @@ $("user-form").addEventListener("submit", async event => {
     }
 });
 
+// ADMINISTRACIÓN DE COMERCIOS (SOLO SUPERADMINISTRADOR)
+
+async function loadComercios() {
+    if (!isSuperAdmin()) return;
+
+    const table = $("commerces-table");
+    table.innerHTML = `
+        <tr>
+            <td colspan="6" class="empty-state">Cargando comercios...</td>
+        </tr>
+    `;
+
+    try {
+        state.comercios = await apiRequest("/comercios");
+        renderComercios();
+    } catch (error) {
+        table.innerHTML = `
+            <tr>
+                <td colspan="6" class="empty-state">
+                    No se pudieron cargar los comercios.
+                </td>
+            </tr>
+        `;
+        showMessage($("global-message"), error.message);
+    }
+}
+
+function renderComercios() {
+    const table = $("commerces-table");
+
+    if (!state.comercios.length) {
+        table.innerHTML = `
+            <tr>
+                <td colspan="6" class="empty-state">
+                    Todavía no hay comercios registrados.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    table.innerHTML = state.comercios.map(comercio => {
+        const estado = String(comercio.estado || "").toLowerCase();
+        const activo = estado === "activo";
+        const accion = activo ? "suspendido" : "activo";
+        const textoAccion = activo ? "Suspender" : "Reactivar";
+
+        return `
+            <tr>
+                <td>${Number(comercio.id)}</td>
+                <td>${escapeHTML(comercio.nombre)}</td>
+                <td>
+                    <span class="badge-stock ${activo ? "badge-ok" : "badge-low"}">
+                        ${escapeHTML(comercio.estado || "Sin estado")}
+                    </span>
+                </td>
+                <td>${Number(comercio.cantidad_usuarios || 0)}</td>
+                <td>${escapeHTML(formatDate(comercio.creado_en))}</td>
+                <td>
+                    <button
+                        class="btn ${activo ? "btn-danger" : "btn-secondary"}"
+                        data-commerce-id="${Number(comercio.id)}"
+                        data-commerce-state="${accion}">
+                        ${textoAccion}
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join("");
+}
+
+$("refresh-commerces").addEventListener("click", () => {
+    void loadComercios();
+});
+
+$("commerce-form").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!isSuperAdmin()) return;
+
+    const comercio = {
+        nombre: $("commerce-name").value.trim(),
+        nombreAdmin: $("commerce-admin-name").value.trim(),
+        email: $("commerce-admin-email").value.trim(),
+        password: $("commerce-admin-password").value
+    };
+
+    try {
+        const result = await apiRequest("/comercios", {
+            method: "POST",
+            body: JSON.stringify(comercio)
+        });
+
+        $("commerce-form").reset();
+        await loadComercios();
+
+        showMessage(
+            $("global-message"),
+            result?.mensaje || "Comercio creado correctamente.",
+            "success"
+        );
+    } catch (error) {
+        showMessage($("global-message"), error.message);
+    }
+});
+
+$("commerces-table").addEventListener("click", async event => {
+    const button = event.target.closest("[data-commerce-id]");
+
+    if (!button || !isSuperAdmin()) return;
+
+    const comercioId = Number(button.dataset.commerceId);
+    const nuevoEstado = button.dataset.commerceState;
+
+    if (!Number.isInteger(comercioId) || comercioId <= 0) return;
+
+    const accion = nuevoEstado === "suspendido" ? "suspender" : "reactivar";
+    const confirmar = confirm(
+        `¿Seguro que querés ${accion} este comercio?`
+    );
+
+    if (!confirmar) return;
+
+    button.disabled = true;
+
+    try {
+        const result = await apiRequest(`/comercios/${comercioId}/estado`, {
+            method: "PATCH",
+            body: JSON.stringify({ estado: nuevoEstado })
+        });
+
+        await loadComercios();
+
+        showMessage(
+            $("global-message"),
+            result?.mensaje || `Comercio ${nuevoEstado} correctamente.`,
+            "success"
+        );
+    } catch (error) {
+        button.disabled = false;
+        showMessage($("global-message"), error.message);
+    }
+});
+
 // RECUPERAR SESIÓN
 
 async function restoreSession() {
@@ -882,4 +1082,4 @@ async function restoreSession() {
     }
 }
 
-restoreSession();
+void restoreSession();

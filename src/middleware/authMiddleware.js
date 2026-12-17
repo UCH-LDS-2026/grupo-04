@@ -2,7 +2,132 @@
 const jwt = require("jsonwebtoken");
 const db = require("../config/database");
 
-const ROLES_PERMITIDOS = ["administrador", "operador"];
+const ROLES_COMERCIO = new Set([
+    "administrador",
+    "operador"
+]);
+
+const ROL_SUPERADMIN = "superadministrador";
+
+// =========================================
+// RESPUESTAS DE AUTENTICACIÓN
+// =========================================
+
+function responderNoAutorizado(res, mensaje = "Token inválido o expirado.") {
+    return res.status(401).json({ mensaje });
+}
+
+// =========================================
+// VALIDAR IDENTIDAD DEL TOKEN
+// =========================================
+
+function validarIdentidadToken(decoded) {
+    const usuarioId = Number(decoded.sub);
+    const comercioId = decoded.comercio_id;
+
+    if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
+        return null;
+    }
+
+    const esSuperadmin =
+        decoded.rol === ROL_SUPERADMIN &&
+        comercioId === null;
+
+    const esUsuarioComercio =
+        ROLES_COMERCIO.has(decoded.rol) &&
+        Number.isInteger(comercioId) &&
+        comercioId > 0;
+
+    if (!esSuperadmin && !esUsuarioComercio) {
+        return null;
+    }
+
+    return {
+        usuarioId,
+        comercioId,
+        esSuperadmin
+    };
+}
+
+// =========================================
+// BUSCAR USUARIO SEGÚN EL TOKEN
+// =========================================
+
+async function buscarUsuarioAutenticado(
+    usuarioId,
+    comercioId,
+    esSuperadmin
+) {
+    if (esSuperadmin) {
+        const [usuarios] = await db.query(
+            `SELECT id, comercio_id, rol
+             FROM usuarios
+             WHERE id = ?
+             AND comercio_id IS NULL
+             AND rol = 'superadministrador'
+             LIMIT 1`,
+            [usuarioId]
+        );
+
+        return usuarios[0] || null;
+    }
+
+    const [usuarios] = await db.query(
+        `SELECT
+            u.id,
+            u.comercio_id,
+            u.rol,
+            c.estado AS estado_comercio
+         FROM usuarios u
+         INNER JOIN comercios c
+            ON c.id = u.comercio_id
+         WHERE u.id = ?
+         AND u.comercio_id = ?
+         AND u.rol IN ('administrador', 'operador')
+         LIMIT 1`,
+        [usuarioId, comercioId]
+    );
+
+    return usuarios[0] || null;
+}
+
+// =========================================
+// VALIDAR DATOS ACTUALES DE MYSQL
+// =========================================
+
+function validarUsuarioActual(usuario, identidad) {
+    if (!usuario) {
+        return false;
+    }
+
+    if (identidad.esSuperadmin) {
+        return (
+            usuario.rol === ROL_SUPERADMIN &&
+            usuario.comercio_id === null
+        );
+    }
+
+    return (
+        ROLES_COMERCIO.has(usuario.rol) &&
+        Number(usuario.comercio_id) === identidad.comercioId
+    );
+}
+
+// =========================================
+// MANEJAR ERRORES DEL JWT
+// =========================================
+
+function esErrorToken(error) {
+    return [
+        "JsonWebTokenError",
+        "TokenExpiredError",
+        "NotBeforeError"
+    ].includes(error.name);
+}
+
+// =========================================
+// VERIFICAR TOKEN JWT
+// =========================================
 
 async function verificarToken(req, res, next) {
     const authorization = req.headers.authorization;
@@ -11,17 +136,16 @@ async function verificarToken(req, res, next) {
         typeof authorization !== "string" ||
         !authorization.startsWith("Bearer ")
     ) {
-        return res.status(401).json({
-            mensaje: "Debe proporcionar un token de autenticación."
-        });
+        return responderNoAutorizado(
+            res,
+            "Debe proporcionar un token de autenticación."
+        );
     }
 
     const token = authorization.slice(7).trim();
 
     if (!token || token.includes(" ")) {
-        return res.status(401).json({
-            mensaje: "Token inválido o expirado."
-        });
+        return responderNoAutorizado(res);
     }
 
     if (!process.env.JWT_SECRET) {
@@ -37,62 +161,48 @@ async function verificarToken(req, res, next) {
             algorithms: ["HS256"]
         });
 
-        const usuarioId = Number(decoded.sub);
-        const comercioId = decoded.comercio_id;
+        const identidad = validarIdentidadToken(decoded);
 
-        if (
-            !Number.isInteger(usuarioId) ||
-            usuarioId <= 0 ||
-            !Number.isInteger(comercioId) ||
-            comercioId <= 0 ||
-            !ROLES_PERMITIDOS.includes(decoded.rol)
-        ) {
-            return res.status(401).json({
-                mensaje: "Token inválido o expirado."
-            });
+        if (!identidad) {
+            return responderNoAutorizado(res);
         }
 
-        // Consultar el usuario y su rol actual en la base de datos.
-        const [usuarios] = await db.query(
-            `SELECT id, comercio_id, rol
-             FROM usuarios
-             WHERE id = ? AND comercio_id = ?
-             LIMIT 1`,
-            [usuarioId, comercioId]
+        const usuario = await buscarUsuarioAutenticado(
+            identidad.usuarioId,
+            identidad.comercioId,
+            identidad.esSuperadmin
         );
 
-        if (usuarios.length === 0) {
-            return res.status(401).json({
-                mensaje: "El usuario ya no existe o no tiene acceso a este comercio."
+        if (!validarUsuarioActual(usuario, identidad)) {
+            return responderNoAutorizado(
+                res,
+                "El usuario ya no existe o no tiene un rol válido."
+            );
+        }
+
+        // Comprobar el estado actual del comercio.
+        // Esta validación también se ejecuta con tokens ya emitidos.
+
+        if (
+            !identidad.esSuperadmin &&
+            usuario.estado_comercio !== "activo"
+        ) {
+            return res.status(403).json({
+                mensaje: "El comercio se encuentra suspendido. Contacte al superadministrador."
             });
         }
 
-        const usuarioActual = usuarios[0];
-
-        if (!ROLES_PERMITIDOS.includes(usuarioActual.rol)) {
-            return res.status(401).json({
-                mensaje: "El usuario no tiene un rol válido."
-            });
-        }
-
-        // Se utiliza el rol de la base de datos, no el del JWT.
         req.user = {
-            id: usuarioActual.id,
-            comercio_id: usuarioActual.comercio_id,
-            rol: usuarioActual.rol
+            id: usuario.id,
+            comercio_id: usuario.comercio_id,
+            rol: usuario.rol
         };
 
         return next();
 
     } catch (error) {
-        if (
-            error.name === "JsonWebTokenError" ||
-            error.name === "TokenExpiredError" ||
-            error.name === "NotBeforeError"
-        ) {
-            return res.status(401).json({
-                mensaje: "Token inválido o expirado."
-            });
+        if (esErrorToken(error)) {
+            return responderNoAutorizado(res);
         }
 
         console.error("Error al verificar el token:", error);
@@ -103,11 +213,14 @@ async function verificarToken(req, res, next) {
     }
 }
 
+// =========================================
+// CONTROL DE PERMISOS POR ROL
+// =========================================
+
 function permitirRoles(...rolesPermitidos) {
     return (req, res, next) => {
         if (
             !req.user ||
-            !ROLES_PERMITIDOS.includes(req.user.rol) ||
             !rolesPermitidos.includes(req.user.rol)
         ) {
             return res.status(403).json({
@@ -115,9 +228,13 @@ function permitirRoles(...rolesPermitidos) {
             });
         }
 
-        next();
+        return next();
     };
 }
+
+// =========================================
+// EXPORTACIONES
+// =========================================
 
 module.exports = {
     verificarToken,

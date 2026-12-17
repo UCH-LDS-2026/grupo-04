@@ -2,7 +2,14 @@
 const db = require("../config/database");
 const bcrypt = require("bcrypt");
 
-const ROLES_PERMITIDOS = ["administrador", "operador"];
+const ROLES_PERMITIDOS = new Set([
+    "administrador",
+    "operador"
+]);
+
+// =========================================
+// REGISTRAR USUARIO DE UN COMERCIO
+// =========================================
 
 async function registrarUsuario(
     comercioId,
@@ -39,7 +46,7 @@ async function registrarUsuario(
         throw new Error("PASSWORD_INVALIDO");
     }
 
-    if (!ROLES_PERMITIDOS.includes(rol)) {
+    if (!ROLES_PERMITIDOS.has(rol)) {
         throw new Error("ROL_INVALIDO");
     }
 
@@ -79,6 +86,7 @@ async function registrarUsuario(
             email: emailNormalizado,
             rol
         };
+
     } catch (error) {
         if (error.code === "ER_DUP_ENTRY") {
             throw new Error("EMAIL_DUPLICADO");
@@ -87,6 +95,10 @@ async function registrarUsuario(
         throw error;
     }
 }
+
+// =========================================
+// BUSCAR USUARIO POR EMAIL Y COMERCIO
+// =========================================
 
 async function buscarUsuarioPorEmail(comercioId, email) {
     if (!Number.isInteger(comercioId) || comercioId <= 0) {
@@ -106,12 +118,69 @@ async function buscarUsuarioPorEmail(comercioId, email) {
     const [usuarios] = await db.query(
         `SELECT id, comercio_id, nombre, email, password, rol
          FROM usuarios
-         WHERE comercio_id = ? AND email = ?`,
+         WHERE comercio_id = ?
+         AND email = ?
+         AND rol IN ('administrador', 'operador')
+         LIMIT 1`,
         [comercioId, emailNormalizado]
     );
 
     return usuarios[0] || null;
 }
+
+// =========================================
+// BUSCAR SUPERADMINISTRADOR POR EMAIL
+// =========================================
+
+async function buscarSuperadministradorPorEmail(email) {
+    if (
+        typeof email !== "string" ||
+        !email.trim() ||
+        email.length > 254
+    ) {
+        throw new Error("EMAIL_INVALIDO");
+    }
+
+    const emailNormalizado = email.trim().toLowerCase();
+
+    const [usuarios] = await db.query(
+        `SELECT id, comercio_id, nombre, email, password, rol
+         FROM usuarios
+         WHERE email = ?
+         AND rol = 'superadministrador'
+         AND comercio_id IS NULL
+         LIMIT 1`,
+        [emailNormalizado]
+    );
+
+    return usuarios[0] || null;
+}
+
+// =========================================
+// BUSCAR SUPERADMINISTRADOR POR ID
+// =========================================
+
+async function buscarSuperadministradorPorId(usuarioId) {
+    if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
+        throw new Error("USUARIO_INVALIDO");
+    }
+
+    const [usuarios] = await db.query(
+        `SELECT id, comercio_id, nombre, email, rol
+         FROM usuarios
+         WHERE id = ?
+         AND rol = 'superadministrador'
+         AND comercio_id IS NULL
+         LIMIT 1`,
+        [usuarioId]
+    );
+
+    return usuarios[0] || null;
+}
+
+// =========================================
+// BUSCAR USUARIO POR ID Y COMERCIO
+// =========================================
 
 async function buscarUsuarioPorId(comercioId, usuarioId) {
     if (!Number.isInteger(comercioId) || comercioId <= 0) {
@@ -125,13 +194,18 @@ async function buscarUsuarioPorId(comercioId, usuarioId) {
     const [usuarios] = await db.query(
         `SELECT id, comercio_id, nombre, email, rol
          FROM usuarios
-         WHERE id = ? AND comercio_id = ?
+         WHERE id = ?
+         AND comercio_id = ?
          LIMIT 1`,
         [usuarioId, comercioId]
     );
 
     return usuarios[0] || null;
 }
+
+// =========================================
+// LISTAR USUARIOS DE UN COMERCIO
+// =========================================
 
 async function listarUsuarios(comercioId) {
     if (!Number.isInteger(comercioId) || comercioId <= 0) {
@@ -149,6 +223,10 @@ async function listarUsuarios(comercioId) {
     return usuarios;
 }
 
+// =========================================
+// ELIMINAR USUARIO
+// =========================================
+
 async function eliminarUsuario(comercioId, usuarioId, usuarioActualId) {
     if (!Number.isInteger(comercioId) || comercioId <= 0) {
         throw new Error("COMERCIO_INVALIDO");
@@ -164,7 +242,8 @@ async function eliminarUsuario(comercioId, usuarioId, usuarioActualId) {
 
     const [resultado] = await db.query(
         `DELETE FROM usuarios
-         WHERE id = ? AND comercio_id = ?`,
+         WHERE id = ?
+         AND comercio_id = ?`,
         [usuarioId, comercioId]
     );
 
@@ -174,6 +253,10 @@ async function eliminarUsuario(comercioId, usuarioId, usuarioActualId) {
 
     return true;
 }
+
+// =========================================
+// ACTUALIZAR ROL DE USUARIO
+// =========================================
 
 async function actualizarRolUsuario(
     comercioId,
@@ -189,7 +272,7 @@ async function actualizarRolUsuario(
         throw new Error("USUARIO_INVALIDO");
     }
 
-    if (!ROLES_PERMITIDOS.includes(nuevoRol)) {
+    if (!ROLES_PERMITIDOS.has(nuevoRol)) {
         throw new Error("ROL_INVALIDO");
     }
 
@@ -234,7 +317,8 @@ async function actualizarRolUsuario(
         await conexion.query(
             `UPDATE usuarios
              SET rol = ?
-             WHERE id = ? AND comercio_id = ?`,
+             WHERE id = ?
+             AND comercio_id = ?`,
             [nuevoRol, usuarioId, comercioId]
         );
 
@@ -255,9 +339,15 @@ async function actualizarRolUsuario(
     }
 }
 
+// =========================================
+// EXPORTACIONES
+// =========================================
+
 module.exports = {
     registrarUsuario,
     buscarUsuarioPorEmail,
+    buscarSuperadministradorPorEmail,
+    buscarSuperadministradorPorId,
     buscarUsuarioPorId,
     listarUsuarios,
     eliminarUsuario,

@@ -26,7 +26,8 @@
             <form id="login-form">
                 <label for="login-comercio">ID del comercio</label>
                 <input id="login-comercio" type="number" min="1"
-                    value="1" required>
+                    placeholder="Ingresá el ID de tu comercio">
+                <small class="muted">Si sos superadministrador, dejá este campo vacío.</small>
 
                 <label for="login-email">Correo electrónico</label>
                 <input id="login-email" type="email"
@@ -74,6 +75,9 @@
                 </button>
                 <button class="nav-link admin-only" data-section="usuarios">
                     <span>♙</span> Usuarios
+                </button>
+                <button class="nav-link superadmin-only hidden" data-section="comercios">
+                    <span>▣</span> Comercios
                 </button>
             </nav>
 
@@ -174,6 +178,7 @@
 
                 <div class="panel">
                     <div class="filter-bar">
+                        <label for="product-search">Buscar productos</label>
                         <input id="product-search" type="search"
                             placeholder="Buscar producto o código...">
                     </div>
@@ -258,6 +263,7 @@
                     <h3 id="category-form-title">Nueva categoría</h3>
                     <form id="category-form" class="inline-form">
                         <input type="hidden" id="category-id">
+                        <label for="category-name">Nombre de categoría</label>
                         <input id="category-name" placeholder="Nombre de categoría"
                             required maxlength="100">
                         <button class="btn btn-primary" type="submit">
@@ -340,81 +346,155 @@
                 </div>
             </section>
 
-            
-<section id="section-usuarios" class="content-section hidden admin-only">
+            <section id="section-usuarios" class="content-section hidden admin-only">
+                <div class="panel">
+                    <h3>Registrar usuario</h3>
+                    <p class="muted">Solo los administradores pueden registrar usuarios.</p>
 
-    <div class="panel">
-        <h3>Registrar usuario</h3>
-        <p class="muted">Solo los administradores pueden registrar usuarios.</p>
+                    <form id="user-form" class="form-grid">
+                        <div>
+                            <label for="new-user-name">Nombre</label>
+                            <input id="new-user-name" required maxlength="100">
+                        </div>
 
-        <form id="user-form" class="form-grid">
-            <div>
-                <label for="new-user-name">Nombre</label>
-                <input id="new-user-name" required maxlength="100">
-            </div>
+                        <div>
+                            <label for="new-user-email">Correo electrónico</label>
+                            <input id="new-user-email" type="email" required>
+                        </div>
 
-            <div>
-                <label for="new-user-email">Correo electrónico</label>
-                <input id="new-user-email" type="email" required>
-            </div>
+                        <div>
+                            <label for="new-user-password">Contraseña</label>
+                            <input id="new-user-password" type="password"
+                                minlength="8" required>
+                        </div>
 
-            <div>
-                <label for="new-user-password">Contraseña</label>
-                <input id="new-user-password" type="password"
-                    minlength="8" required>
-            </div>
+                        <div>
+                            <label for="new-user-role">Rol</label>
+                            <select id="new-user-role">
+                                <option value="operador">Operador</option>
+                                <option value="administrador">Administrador</option>
+                            </select>
+                        </div>
 
-            <div>
-                <label for="new-user-role">Rol</label>
-                <select id="new-user-role">
-                    <option value="operador">Operador</option>
-                    <option value="administrador">Administrador</option>
-                </select>
-            </div>
+                        <div class="form-full">
+                            <button type="submit" class="btn btn-primary">
+                                Registrar usuario
+                            </button>
+                        </div>
+                    </form>
+                </div>
 
-            <div class="form-full">
-                <button type="submit" class="btn btn-primary">
-                    Registrar usuario
-                </button>
-            </div>
-        </form>
-    </div>
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Usuarios registrados</h3>
+                            <p>Administrá las cuentas de tu comercio.</p>
+                        </div>
 
-    <div class="panel">
-        <div class="panel-heading">
-            <div>
-                <h3>Usuarios registrados</h3>
-                <p>Administrá las cuentas de tu comercio.</p>
-            </div>
+                        <button id="refresh-users" class="btn btn-secondary">
+                            Actualizar
+                        </button>
+                    </div>
 
-            <button id="refresh-users" class="btn btn-secondary">
-                Actualizar
-            </button>
-        </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Correo electrónico</th>
+                                    <th>Rol</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table">
+                                <tr>
+                                    <td colspan="4" class="empty-state">
+                                        Cargando usuarios...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
 
-        <div class="table-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Nombre</th>
-                        <th>Correo electrónico</th>
-                        <th>Rol</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody id="users-table">
-                    <tr>
-                        <td colspan="4" class="empty-state">
-                            Cargando usuarios...
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
+            <!-- PANEL EXCLUSIVO DEL SUPERADMINISTRADOR -->
+            <section id="section-comercios" class="content-section hidden superadmin-only">
+                <div class="section-toolbar">
+                    <div>
+                        <h3>Administración de comercios</h3>
+                        <p>Gestioná los comercios registrados en MendozaStock.</p>
+                    </div>
+                    <button id="refresh-commerces" class="btn btn-secondary">
+                        Actualizar
+                    </button>
+                </div>
 
-</section>
+                <div class="panel">
+                    <h3>Registrar comercio</h3>
+                    <p class="muted">Se creará el comercio junto con su primer administrador.</p>
 
+                    <form id="commerce-form" class="form-grid">
+                        <div>
+                            <label for="commerce-name">Nombre del comercio</label>
+                            <input id="commerce-name" required maxlength="120">
+                        </div>
+
+                        <div>
+                            <label for="commerce-admin-name">Nombre del administrador</label>
+                            <input id="commerce-admin-name" required maxlength="120">
+                        </div>
+
+                        <div>
+                            <label for="commerce-admin-email">Correo electrónico</label>
+                            <input id="commerce-admin-email" type="email" required maxlength="150">
+                        </div>
+
+                        <div>
+                            <label for="commerce-admin-password">Contraseña inicial</label>
+                            <input id="commerce-admin-password" type="password"
+                                minlength="8" required>
+                        </div>
+
+                        <div class="form-full">
+                            <button type="submit" class="btn btn-primary">
+                                Crear comercio
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Comercios registrados</h3>
+                            <p>Consultá su estado y administrá su acceso.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Comercio</th>
+                                    <th>Estado</th>
+                                    <th>Usuarios</th>
+                                    <th>Fecha de creación</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="commerces-table">
+                                <tr>
+                                    <td colspan="6" class="empty-state">
+                                        Cargando comercios...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
 
             <footer class="footer">
                 MendozaStock · Sistema de gestión de inventario

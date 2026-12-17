@@ -12,6 +12,8 @@ USE mendozastock;
 CREATE TABLE comercios (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(120) NOT NULL,
+    estado ENUM('activo', 'suspendido')
+        NOT NULL DEFAULT 'activo',
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -21,19 +23,53 @@ CREATE TABLE comercios (
 
 CREATE TABLE usuarios (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    comercio_id INT NOT NULL,
+
+    -- NULL exclusivamente para superadministradores
+    comercio_id INT NULL,
+
     nombre VARCHAR(120) NOT NULL,
     email VARCHAR(150) NOT NULL,
     password VARCHAR(255) NOT NULL,
-    rol ENUM('administrador', 'operador')
-        NOT NULL DEFAULT 'operador',
+
+    rol ENUM(
+        'superadministrador',
+        'administrador',
+        'operador'
+    ) NOT NULL DEFAULT 'operador',
+
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
+    -- Un email puede repetirse entre comercios,
+    -- pero no dentro del mismo comercio.
     CONSTRAINT uq_usuario_email
         UNIQUE (comercio_id, email),
 
     CONSTRAINT uq_usuario_comercio_id
         UNIQUE (comercio_id, id),
+
+    -- Garantiza que el email del superadministrador
+    -- sea único a nivel global.
+    email_superadmin VARCHAR(150)
+        GENERATED ALWAYS AS (
+            CASE
+                WHEN rol = 'superadministrador'
+                THEN email
+                ELSE NULL
+            END
+        ) STORED,
+
+    CONSTRAINT uq_superadmin_email
+        UNIQUE (email_superadmin),
+
+    -- El superadministrador no pertenece a un comercio.
+    -- Los demás usuarios deben pertenecer a uno.
+    CONSTRAINT chk_usuario_comercio_rol
+        CHECK (
+            (rol = 'superadministrador' AND comercio_id IS NULL)
+            OR
+            (rol IN ('administrador', 'operador')
+                AND comercio_id IS NOT NULL)
+        ),
 
     CONSTRAINT fk_usuario_comercio
         FOREIGN KEY (comercio_id)

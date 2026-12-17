@@ -74,6 +74,36 @@ describe("verificarToken", () => {
         expect(db.query).not.toHaveBeenCalled();
     });
 
+    test("debe rechazar un encabezado Authorization mal formado", async () => {
+        req.headers.authorization = "Basic token-invalido";
+
+        await verificarToken(req, res, next);
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(next).not.toHaveBeenCalled();
+        expect(db.query).not.toHaveBeenCalled();
+    });
+
+    test("debe rechazar un Bearer sin token", async () => {
+        req.headers.authorization = "Bearer ";
+
+        await verificarToken(req, res, next);
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(next).not.toHaveBeenCalled();
+        expect(db.query).not.toHaveBeenCalled();
+    });
+
+    test("debe rechazar un token con espacios internos", async () => {
+        req.headers.authorization = "Bearer token invalido";
+
+        await verificarToken(req, res, next);
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(next).not.toHaveBeenCalled();
+        expect(db.query).not.toHaveBeenCalled();
+    });
+
     test("debe rechazar un token inválido", async () => {
         req.headers.authorization = "Bearer token-invalido";
 
@@ -104,20 +134,19 @@ describe("verificarToken", () => {
             {
                 id: 3,
                 comercio_id: 1,
-                rol: "operador"
+                rol: "operador",
+                estado_comercio: "activo"
             }
         ]]);
 
         await verificarToken(req, res, next);
 
         expect(next).toHaveBeenCalledTimes(1);
-
         expect(req.user).toEqual({
             id: 3,
             comercio_id: 1,
             rol: "operador"
         });
-
         expect(db.query).toHaveBeenCalledTimes(1);
     });
 
@@ -128,7 +157,8 @@ describe("verificarToken", () => {
             {
                 id: 3,
                 comercio_id: 1,
-                rol: "administrador"
+                rol: "administrador",
+                estado_comercio: "activo"
             }
         ]]);
 
@@ -136,6 +166,88 @@ describe("verificarToken", () => {
 
         expect(next).toHaveBeenCalledTimes(1);
         expect(req.user.rol).toBe("administrador");
+    });
+
+    test("debe rechazar usuarios de un comercio suspendido", async () => {
+        req.headers.authorization = `Bearer ${crearToken()}`;
+
+        db.query.mockResolvedValueOnce([[
+            {
+                id: 3,
+                comercio_id: 1,
+                rol: "operador",
+                estado_comercio: "suspendido"
+            }
+        ]]);
+
+        await verificarToken(req, res, next);
+
+        expect(res.status).toHaveBeenCalledWith(403);
+        expect(res.json).toHaveBeenCalledWith({
+            mensaje: "El comercio se encuentra suspendido. Contacte al superadministrador."
+        });
+        expect(next).not.toHaveBeenCalled();
+    });
+
+    test("debe aceptar un token válido de superadministrador", async () => {
+        req.headers.authorization = `Bearer ${crearToken({
+            comercio_id: null,
+            rol: "superadministrador"
+        })}`;
+
+        db.query.mockResolvedValueOnce([[
+            {
+                id: 3,
+                comercio_id: null,
+                rol: "superadministrador"
+            }
+        ]]);
+
+        await verificarToken(req, res, next);
+
+        expect(next).toHaveBeenCalledTimes(1);
+        expect(req.user).toEqual({
+            id: 3,
+            comercio_id: null,
+            rol: "superadministrador"
+        });
+
+        expect(db.query).toHaveBeenCalledTimes(1);
+        expect(db.query.mock.calls[0][1]).toEqual([3]);
+    });
+
+    test("debe rechazar un superadministrador inexistente", async () => {
+        req.headers.authorization = `Bearer ${crearToken({
+            comercio_id: null,
+            rol: "superadministrador"
+        })}`;
+
+        db.query.mockResolvedValueOnce([[]]);
+
+        await verificarToken(req, res, next);
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(next).not.toHaveBeenCalled();
+    });
+
+    test("debe rechazar un superadministrador con comercio asignado", async () => {
+        req.headers.authorization = `Bearer ${crearToken({
+            comercio_id: null,
+            rol: "superadministrador"
+        })}`;
+
+        db.query.mockResolvedValueOnce([[
+            {
+                id: 3,
+                comercio_id: 1,
+                rol: "superadministrador"
+            }
+        ]]);
+
+        await verificarToken(req, res, next);
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(next).not.toHaveBeenCalled();
     });
 
     test("debe rechazar un token con rol no permitido", async () => {
@@ -193,7 +305,8 @@ describe("verificarToken", () => {
             {
                 id: 3,
                 comercio_id: 1,
-                rol: "invitado"
+                rol: "invitado",
+                estado_comercio: "activo"
             }
         ]]);
 
@@ -302,6 +415,18 @@ describe("permitirRoles", () => {
         };
 
         permitirRoles("administrador", "operador")(req, res, next);
+
+        expect(next).toHaveBeenCalledTimes(1);
+    });
+
+    test("debe permitir al superadministrador cuando está autorizado", () => {
+        req.user = {
+            id: 3,
+            comercio_id: null,
+            rol: "superadministrador"
+        };
+
+        permitirRoles("superadministrador")(req, res, next);
 
         expect(next).toHaveBeenCalledTimes(1);
     });
