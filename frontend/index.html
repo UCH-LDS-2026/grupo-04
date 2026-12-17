@@ -1,0 +1,427 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101827">
+    <title>MendozaStock | Gestión de inventario</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Pantalla de inicio de sesión -->
+    <section id="login-view" class="login-view">
+        <div class="login-card">
+            <div class="brand">
+                <div class="brand-icon">M</div>
+                <div>
+                    <h1>MendozaStock</h1>
+                    <p>Gestión inteligente de inventario</p>
+                </div>
+            </div>
+
+            <h2>Bienvenido</h2>
+            <p class="muted">Ingresá tus credenciales para continuar.</p>
+
+            <form id="login-form">
+                <label for="login-comercio">ID del comercio</label>
+                <input id="login-comercio" type="number" min="1"
+                    value="1" required>
+
+                <label for="login-email">Correo electrónico</label>
+                <input id="login-email" type="email"
+                    placeholder="usuario@correo.com" required>
+
+                <label for="login-password">Contraseña</label>
+                <input id="login-password" type="password"
+                    placeholder="Tu contraseña" required>
+
+                <button type="submit" class="btn btn-primary btn-full">
+                    Iniciar sesión
+                </button>
+
+                <p id="login-message" class="message" role="alert"></p>
+            </form>
+        </div>
+    </section>
+
+    <!-- Aplicación principal -->
+    <div id="app-view" class="app-layout hidden">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon">M</div>
+                <div>
+                    <strong>MendozaStock</strong>
+                    <small>Inventario</small>
+                </div>
+            </div>
+
+            <nav class="navigation">
+                <button class="nav-link active" data-section="dashboard">
+                    <span>▦</span> Dashboard
+                </button>
+                <button class="nav-link" data-section="productos">
+                    <span>▤</span> Productos
+                </button>
+                <button class="nav-link" data-section="categorias">
+                    <span>▧</span> Categorías
+                </button>
+                <button class="nav-link" data-section="movimientos">
+                    <span>⇄</span> Movimientos
+                </button>
+                <button class="nav-link" data-section="historial">
+                    <span>◷</span> Historial
+                </button>
+                <button class="nav-link admin-only" data-section="usuarios">
+                    <span>♙</span> Usuarios
+                </button>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="connection-status">
+                    <span id="connection-indicator"></span>
+                    <span id="connection-text">Comprobando API...</span>
+                </div>
+                <button id="logout-button" class="btn btn-logout">
+                    Cerrar sesión
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <h2 id="page-title">Dashboard</h2>
+                    <p id="page-subtitle">Resumen de tu inventario</p>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="user-avatar">U</div>
+                    <div>
+                        <strong id="user-name">Usuario</strong>
+                        <small id="user-role">Rol</small>
+                    </div>
+                </div>
+            </header>
+
+            <div id="global-message" class="message" role="alert"></div>
+
+            <section id="section-dashboard" class="content-section">
+                <div class="welcome-banner">
+                    <div>
+                        <span class="eyebrow">PANEL DE CONTROL</span>
+                        <h2>Tu inventario, bajo control.</h2>
+                        <p>Consultá el estado general de tu comercio.</p>
+                    </div>
+                    <div class="banner-icon">📦</div>
+                </div>
+
+                <div class="stats-grid">
+                    <article class="stat-card">
+                        <span>Total de productos</span>
+                        <strong id="stat-products">0</strong>
+                    </article>
+                    <article class="stat-card">
+                        <span>Unidades en stock</span>
+                        <strong id="stat-stock">0</strong>
+                    </article>
+                    <article class="stat-card">
+                        <span>Stock bajo</span>
+                        <strong id="stat-low-stock">0</strong>
+                    </article>
+                    <article class="stat-card">
+                        <span>Categorías</span>
+                        <strong id="stat-categories">0</strong>
+                    </article>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Productos recientes</h3>
+                            <p>Últimos productos registrados.</p>
+                        </div>
+                        <button class="btn btn-secondary" data-go="productos">
+                            Ver productos
+                        </button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Código</th>
+                                    <th>Precio</th>
+                                    <th>Stock</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboard-products"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="section-productos" class="content-section hidden">
+                <div class="section-toolbar">
+                    <div>
+                        <h3>Productos</h3>
+                        <p>Administrá los productos de tu inventario.</p>
+                    </div>
+                    <button id="new-product-button" class="btn btn-primary">
+                        + Nuevo producto
+                    </button>
+                </div>
+
+                <div class="panel">
+                    <div class="filter-bar">
+                        <input id="product-search" type="search"
+                            placeholder="Buscar producto o código...">
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Código</th>
+                                    <th>Categoría</th>
+                                    <th>Precio</th>
+                                    <th>Stock</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="products-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="product-form-panel" class="panel hidden">
+                    <h3 id="product-form-title">Nuevo producto</h3>
+                    <form id="product-form" class="form-grid">
+                        <input type="hidden" id="product-id">
+
+                        <div>
+                            <label for="product-name">Nombre</label>
+                            <input id="product-name" required maxlength="150">
+                        </div>
+                        <div>
+                            <label for="product-code">Código</label>
+                            <input id="product-code">
+                        </div>
+                        <div>
+                            <label for="product-category">Categoría</label>
+                            <select id="product-category">
+                                <option value="">Sin categoría</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="product-price">Precio</label>
+                            <input id="product-price" type="number"
+                                min="0" step="0.01" required>
+                        </div>
+                        <div>
+                            <label for="product-stock">Stock inicial</label>
+                            <input id="product-stock" type="number"
+                                min="0" step="1" required>
+                        </div>
+                        <div>
+                            <label for="product-min-stock">Stock mínimo</label>
+                            <input id="product-min-stock" type="number"
+                                min="0" step="1" required>
+                        </div>
+                        <div class="form-full">
+                            <label for="product-description">Descripción</label>
+                            <textarea id="product-description" rows="3"></textarea>
+                        </div>
+                        <div class="form-actions form-full">
+                            <button type="submit" class="btn btn-primary">
+                                Guardar producto
+                            </button>
+                            <button type="button" id="cancel-product"
+                                class="btn btn-secondary">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section id="section-categorias" class="content-section hidden">
+                <div class="section-toolbar">
+                    <div>
+                        <h3>Categorías</h3>
+                        <p>Organizá tus productos.</p>
+                    </div>
+                    <button id="new-category-button" class="btn btn-primary">
+                        + Nueva categoría
+                    </button>
+                </div>
+
+                <div id="category-form-panel" class="panel hidden">
+                    <h3 id="category-form-title">Nueva categoría</h3>
+                    <form id="category-form" class="inline-form">
+                        <input type="hidden" id="category-id">
+                        <input id="category-name" placeholder="Nombre de categoría"
+                            required maxlength="100">
+                        <button class="btn btn-primary" type="submit">
+                            Guardar
+                        </button>
+                        <button class="btn btn-secondary" type="button"
+                            id="cancel-category">Cancelar</button>
+                    </form>
+                </div>
+
+                <div id="categories-list" class="category-grid"></div>
+            </section>
+
+            <section id="section-movimientos" class="content-section hidden">
+                <div class="panel">
+                    <h3>Registrar movimiento</h3>
+                    <p class="muted">Actualizá las existencias de un producto.</p>
+
+                    <form id="movement-form" class="form-grid">
+                        <div class="form-full">
+                            <label for="movement-product">Producto</label>
+                            <select id="movement-product" required>
+                                <option value="">Seleccionar producto</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="movement-type">Tipo de movimiento</label>
+                            <select id="movement-type" required>
+                                <option value="entrada">Entrada</option>
+                                <option value="salida">Salida</option>
+                                <option value="ajuste" class="admin-only">
+                                    Ajuste (administrador)
+                                </option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="movement-quantity">Cantidad</label>
+                            <input id="movement-quantity" type="number"
+                                min="1" step="1" required>
+                        </div>
+                        <div class="form-full">
+                            <label for="movement-observation">Observación</label>
+                            <textarea id="movement-observation" rows="2"></textarea>
+                        </div>
+                        <div class="form-full">
+                            <button class="btn btn-primary" type="submit">
+                                Registrar movimiento
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section id="section-historial" class="content-section hidden">
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Historial de movimientos</h3>
+                            <p>Movimientos registrados en tu comercio.</p>
+                        </div>
+                        <button id="refresh-history" class="btn btn-secondary">
+                            Actualizar
+                        </button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Producto</th>
+                                    <th>Usuario</th>
+                                    <th>Tipo</th>
+                                    <th>Cantidad</th>
+                                    <th>Observación</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            
+<section id="section-usuarios" class="content-section hidden admin-only">
+
+    <div class="panel">
+        <h3>Registrar usuario</h3>
+        <p class="muted">Solo los administradores pueden registrar usuarios.</p>
+
+        <form id="user-form" class="form-grid">
+            <div>
+                <label for="new-user-name">Nombre</label>
+                <input id="new-user-name" required maxlength="100">
+            </div>
+
+            <div>
+                <label for="new-user-email">Correo electrónico</label>
+                <input id="new-user-email" type="email" required>
+            </div>
+
+            <div>
+                <label for="new-user-password">Contraseña</label>
+                <input id="new-user-password" type="password"
+                    minlength="8" required>
+            </div>
+
+            <div>
+                <label for="new-user-role">Rol</label>
+                <select id="new-user-role">
+                    <option value="operador">Operador</option>
+                    <option value="administrador">Administrador</option>
+                </select>
+            </div>
+
+            <div class="form-full">
+                <button type="submit" class="btn btn-primary">
+                    Registrar usuario
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Usuarios registrados</h3>
+                <p>Administrá las cuentas de tu comercio.</p>
+            </div>
+
+            <button id="refresh-users" class="btn btn-secondary">
+                Actualizar
+            </button>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Correo electrónico</th>
+                        <th>Rol</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="users-table">
+                    <tr>
+                        <td colspan="4" class="empty-state">
+                            Cargando usuarios...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
+
+
+            <footer class="footer">
+                MendozaStock · Sistema de gestión de inventario
+            </footer>
+        </main>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
